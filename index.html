@@ -94,9 +94,8 @@
     <!-- Main Content -->
     <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
 
-        <!-- Summary TOP 3 Cards (Original Light/Brand Aesthetic) -->
+        <!-- Summary TOP 3 Cards -->
         <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
-            <!-- Schedule TOP 3 -->
             <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2">
@@ -113,7 +112,6 @@
                 <div id="topScheduleList" class="space-y-2 text-xs"></div>
             </div>
 
-            <!-- Place TOP 3 -->
             <div class="bg-white rounded-3xl p-5 border border-slate-200/80 shadow-sm flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2 mb-3">
                     <div class="flex items-center gap-2">
@@ -133,7 +131,6 @@
                 <div id="topPlaceList" class="space-y-2 text-xs"></div>
             </div>
 
-            <!-- Drink Summary -->
             <div class="bg-slate-900 text-white rounded-3xl p-5 border-2 border-amber-400/90 shadow-md flex flex-col justify-between">
                 <div class="flex items-center justify-between gap-2 mb-2">
                     <div class="flex items-center gap-2">
@@ -220,7 +217,7 @@
                 <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
                     <div>
                         <h3 class="text-base sm:text-lg font-extrabold text-slate-900">회식장소 후보 추천 및 투표</h3>
-                        <p class="text-xs text-slate-500 mt-0.5">맛집 사진(업로드 · Ctrl+V · URL)과 함께 추천하고, 원하는 후보에 투표해 주세요.</p>
+                        <p class="text-xs text-slate-500 mt-0.5">식당명만 입력하면 음식종류·위치/역·룸 여부·지도가 자동 검색되며, 사진은 드래그하여 바로 넣을 수 있습니다.</p>
                     </div>
                     <div class="flex items-center gap-2 flex-wrap">
                         <button type="button" onclick="clearAllPlaceVotes()" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200/70">
@@ -366,41 +363,68 @@
                 <button type="button" onclick="closePlaceModal()" class="p-1.5 rounded-xl hover:bg-slate-100 text-slate-500"><i data-lucide="x" class="w-4 h-4"></i></button>
             </div>
             <input type="hidden" id="placeEditId">
+            <input type="hidden" id="placeMapUrlInput">
             <div>
-                <label class="block text-xs font-bold text-slate-700 mb-1">식당명 *</label>
-                <input type="text" id="placeNameInput" placeholder="예: 청담 한우다이닝" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                <div class="flex items-center justify-between mb-1">
+                    <label class="text-xs font-bold text-slate-700">식당명 * (입력 시 자동 검색)</label>
+                    <button type="button" onclick="autoSearchPlaceInfo(true)" class="inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-600 hover:text-brand-700">
+                        <i data-lucide="search" class="w-3 h-3"></i>
+                        <span>자동 검색</span>
+                    </button>
+                </div>
+                <input type="text" id="placeNameInput"
+                    oninput="scheduleAutoSearchPlaceInfo()"
+                    onblur="autoSearchPlaceInfo(false)"
+                    placeholder="예: 청담 한우다이닝, 을지로 고기집, 강남 스시"
+                    class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                <p id="placeAutoSearchStatus" class="text-[11px] text-slate-400 mt-1">식당명만 입력하면 음식종류, 위치/역 정보, 룸/단체석 여부, 지도가 자동으로 입력됩니다.</p>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">음식 종류</label>
-                    <input type="text" id="placeCategoryInput" placeholder="예: 한우 구이 / 오마카세" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">음식 종류 (자동 입력)</label>
+                    <input type="text" id="placeCategoryInput" placeholder="자동 검색됨" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
                 </div>
                 <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">위치/역 정보</label>
-                    <input type="text" id="placeMapInput" placeholder="예: 역삼역 3번출구 도보 4분" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                    <label class="block text-xs font-bold text-slate-700 mb-1">위치/역 정보 (자동 입력)</label>
+                    <input type="text" id="placeMapInput" placeholder="자동 검색됨" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
                 </div>
             </div>
-            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">룸/단체석 여부</label>
-                    <input type="text" id="placeRoomInput" placeholder="예: 프라이빗 룸 완비" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
+            <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">룸/단체석 여부 (자동 입력)</label>
+                <input type="text" id="placeRoomInput" placeholder="자동 검색됨" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
+            </div>
+            <div class="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
+                <div class="min-w-0">
+                    <p class="text-[11px] font-extrabold text-slate-700 flex items-center gap-1">
+                        <i data-lucide="map" class="w-3.5 h-3.5 text-brand-600"></i>
+                        <span>자동 검색 지도</span>
+                    </p>
+                    <p id="placeMapPreviewText" class="text-[11px] text-slate-500 truncate">식당명을 입력하면 지도 링크가 생성됩니다.</p>
                 </div>
-                <div>
-                    <label class="block text-xs font-bold text-slate-700 mb-1">콜키지 정보</label>
-                    <input type="text" id="placeCorkageInput" placeholder="예: 콜키지 프리" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-semibold">
-                </div>
+                <a id="placeMapLinkPreview" href="https://map.naver.com" target="_blank" rel="noopener noreferrer" class="px-3 py-1.5 rounded-xl bg-white border border-slate-200 text-[11px] font-extrabold text-brand-700 hover:bg-brand-50 shrink-0">지도 보기</a>
             </div>
             <div class="space-y-2">
                 <div class="flex items-center justify-between">
-                    <label class="text-xs font-bold text-slate-700">맛집 사진 (파일 업로드 · Ctrl+V · URL)</label>
+                    <label class="text-xs font-bold text-slate-700">맛집 사진 (드래그 앤 드롭 · 파일 선택 · Ctrl+V · URL)</label>
                     <label class="cursor-pointer px-2.5 py-1 rounded-lg bg-brand-50 text-brand-700 text-[11px] font-bold hover:bg-brand-100">
                         파일 선택
                         <input type="file" id="placeImageFileInput" accept="image/*" onchange="handlePlaceImageFile(event)" class="hidden">
                     </label>
                 </div>
-                <input type="text" id="placeImageInput" oninput="previewPlaceImage()" placeholder="이미지 URL 또는 붙여넣기(Ctrl+V)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
-                <div id="placeImagePreviewWrap" class="hidden rounded-2xl overflow-hidden border border-slate-200 h-40 bg-slate-100">
+                <div id="placeDropZone"
+                    ondragover="handlePlaceDropOver(event)"
+                    ondragleave="handlePlaceDropLeave(event)"
+                    ondrop="handlePlaceDrop(event)"
+                    class="rounded-2xl border-2 border-dashed border-slate-300 bg-slate-50/80 p-4 text-center transition-all cursor-pointer hover:border-brand-400 hover:bg-brand-50/40"
+                    onclick="document.getElementById('placeImageFileInput').click()">
+                    <i data-lucide="image-plus" class="w-6 h-6 mx-auto text-slate-400 mb-1"></i>
+                    <p class="text-xs font-bold text-slate-700">여기에 맛집 사진을 드래그해서 놓으세요</p>
+                    <p class="text-[11px] text-slate-400 mt-0.5">또는 클릭해서 파일 선택 · 스크린샷 Ctrl+V 붙여넣기 지원</p>
+                </div>
+                <input type="text" id="placeImageInput" oninput="previewPlaceImage()" placeholder="이미지 URL 직접 입력 (선택)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2 text-xs font-medium">
+                <div id="placeImagePreviewWrap" class="hidden relative rounded-2xl overflow-hidden border border-slate-200 h-40 bg-slate-100">
                     <img id="placeImagePreview" src="" alt="미리보기" class="w-full h-full object-cover">
+                    <button type="button" onclick="clearPlaceImage()" class="absolute top-2 right-2 px-2.5 py-1 rounded-lg bg-slate-900/75 text-white text-[11px] font-bold hover:bg-slate-900">사진 삭제</button>
                 </div>
             </div>
             <div class="flex justify-end gap-2 pt-2">
@@ -523,7 +547,7 @@
                 category: '프리미엄 한우 오마카세 / 구이',
                 mapInfo: '압구정로데오역 4번출구 도보 5분',
                 hasRoom: '프라이빗 룸 완비 (6~12인)',
-                corkage: '콜키지 프리',
+                mapUrl: 'https://map.naver.com/v5/search/' + encodeURIComponent('청담 한우다이닝 우월'),
                 votes: []
             },
             {
@@ -533,7 +557,7 @@
                 category: '전통 순대모듬 / 전골',
                 mapInfo: '을지로4가역 10번출구 도보 3분',
                 hasRoom: '단체석 구비',
-                corkage: '유료 (병당 2만원)',
+                mapUrl: 'https://map.naver.com/v5/search/' + encodeURIComponent('을지로 산수갑산 본점'),
                 votes: []
             },
             {
@@ -543,7 +567,7 @@
                 category: '일식 디너 오마카세',
                 mapInfo: '삼성역 5번출구 도보 6분',
                 hasRoom: '프라이빗 룸 완비',
-                corkage: '콜키지 프리 (2병)',
+                mapUrl: 'https://map.naver.com/v5/search/' + encodeURIComponent('스시 코우지 파인다이닝'),
                 votes: []
             }
         ];
@@ -587,6 +611,8 @@
         let ghPollTimer = null;
         let isPullingGh = false;
         let pendingMutationCount = 0;
+        let placeAutoSearchTimer = null;
+        let placeAutoSearchSeq = 0;
 
         function showToast(msg) {
             const el = document.getElementById('toastBanner');
@@ -627,6 +653,13 @@
                     if (!Array.isArray(state.places) || state.places.length === 0) {
                         state.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
                     }
+                    state.places = state.places.map(p => {
+                        const { corkage, ...rest } = p;
+                        return {
+                            ...rest,
+                            mapUrl: rest.mapUrl || ('https://map.naver.com/v5/search/' + encodeURIComponent(rest.name || ''))
+                        };
+                    });
                     if (!state.scheduleBaseDate) state.scheduleBaseDate = getTodayDateStr();
                     if (!state.webhookUrl && localStorage.getItem(STORAGE_KEY_WEBHOOK)) {
                         state.webhookUrl = localStorage.getItem(STORAGE_KEY_WEBHOOK);
@@ -701,7 +734,12 @@
                     const localWebhook = state.webhookUrl || localStorage.getItem(STORAGE_KEY_WEBHOOK) || '';
 
                     state.unavailableDates = remote.unavailableDates || {};
-                    if (Array.isArray(remote.places) && remote.places.length > 0) state.places = remote.places;
+                    if (Array.isArray(remote.places) && remote.places.length > 0) {
+                        state.places = remote.places.map(p => {
+                            const { corkage, ...rest } = p;
+                            return { ...rest, mapUrl: rest.mapUrl || ('https://map.naver.com/v5/search/' + encodeURIComponent(rest.name || '')) };
+                        });
+                    }
                     if (Array.isArray(remote.drinkOrders)) state.drinkOrders = remote.drinkOrders;
                     if (Array.isArray(remote.historyLogs)) state.historyLogs = remote.historyLogs;
                     if (remote.weekRange) state.weekRange = Number(remote.weekRange) || state.weekRange;
@@ -909,23 +947,134 @@
             table.innerHTML = `<thead><tr><th class="p-2 border border-slate-200 bg-slate-100 text-left sticky left-0">팀원</th>${headCells}</tr></thead><tbody>${bodyRows}<tr class="bg-brand-50/40"><td class="p-2 border border-slate-200 font-extrabold text-brand-900 sticky left-0">참석 가능</td>${summaryCells}</tr></tbody>`;
         }
 
+        function inferCategoryFromName(name) {
+            const q = name.toLowerCase();
+            if (/한우|소고기|갈비|삼겹|고기|곱창|막창|대창|양꼬치|바베큐|구이|정육/.test(q)) return '육류 / 한우·구이';
+            if (/스시|초밥|오마카세|이자카야|라멘|돈카츠|우동|사시미|일식/.test(q)) return '일식 / 스시·오마카세';
+            if (/파스타|피자|스테이크|와인|비스트로|이탈리안|양식|브런치/.test(q)) return '양식 / 다이닝';
+            if (/마라|양고기|딤섬|훠궈|중식|짜장|짬뽕|탕수육/.test(q)) return '중식 / 훠궈·요리';
+            if (/백반|국밥|전골|순대|감자탕|한정식|보쌈|족발|칼국수|냉면|한식/.test(q)) return '한식 / 전골·요리';
+            if (/횟집|해산물|조개|대게|회|장어|복어/.test(q)) return '해산물 / 횟집';
+            return '외식 / 모임 식당';
+        }
+
+        function inferRoomFromName(name) {
+            const q = name.toLowerCase();
+            if (/오마카세|파인다이닝|한우|다이닝|호텔|코스/.test(q)) return '프라이빗 룸 문의 권장';
+            if (/포차|이자카야|호프|주점|고기|전골/.test(q)) return '단체석/룸 여부 확인 필요';
+            return '단체석 가능 여부 확인 필요';
+        }
+
+        function inferStationFromName(name) {
+            const districts = ['강남', '역삼', '삼성', '선릉', '청담', '압구정', '신사', '논현', '을지로', '종로', '명동', '시청', '여의도', '홍대', '합정', '성수', '건대', '잠실', '교대', '사당', '노원'];
+            const found = districts.find(d => name.includes(d));
+            return found ? `${found}역 인근 (지도 확인)` : '위치 자동 검색됨 (지도 확인)';
+        }
+
+        function updateMapPreview(name, url) {
+            const mapUrl = url || ('https://map.naver.com/v5/search/' + encodeURIComponent(name || '맛집'));
+            document.getElementById('placeMapUrlInput').value = mapUrl;
+            const linkEl = document.getElementById('placeMapLinkPreview');
+            const textEl = document.getElementById('placeMapPreviewText');
+            if (linkEl) linkEl.href = mapUrl;
+            if (textEl) textEl.textContent = name ? `${name} 네이버 지도 검색 연결됨` : '식당명을 입력하면 지도 링크가 생성됩니다.';
+        }
+
+        function scheduleAutoSearchPlaceInfo() {
+            clearTimeout(placeAutoSearchTimer);
+            placeAutoSearchTimer = setTimeout(() => autoSearchPlaceInfo(false), 450);
+        }
+
+        async function autoSearchPlaceInfo(forceNotify = false) {
+            const nameInput = document.getElementById('placeNameInput');
+            const statusEl = document.getElementById('placeAutoSearchStatus');
+            const name = (nameInput.value || '').trim();
+            if (!name) {
+                if (statusEl) statusEl.textContent = '식당명만 입력하면 음식종류, 위치/역 정보, 룸/단체석 여부, 지도가 자동으로 입력됩니다.';
+                return;
+            }
+
+            const seq = ++placeAutoSearchSeq;
+            if (statusEl) statusEl.textContent = `"${name}" 자동 검색 중...`;
+
+            const catInput = document.getElementById('placeCategoryInput');
+            const mapInput = document.getElementById('placeMapInput');
+            const roomInput = document.getElementById('placeRoomInput');
+
+            const fallbackCat = inferCategoryFromName(name);
+            const fallbackStation = inferStationFromName(name);
+            const fallbackRoom = inferRoomFromName(name);
+            const fallbackMapUrl = 'https://map.naver.com/v5/search/' + encodeURIComponent(name);
+
+            let resolvedCategory = fallbackCat;
+            let resolvedLocation = fallbackStation;
+            let resolvedRoom = fallbackRoom;
+            let resolvedMapUrl = fallbackMapUrl;
+
+            try {
+                const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&limit=1&countrycodes=kr&accept-language=ko&q=${encodeURIComponent(name)}`);
+                if (res.ok) {
+                    const list = await res.json();
+                    if (seq === placeAutoSearchSeq && Array.isArray(list) && list.length > 0) {
+                        const hit = list[0];
+                        const shortAddr = (hit.display_name || '').split(',').slice(0, 3).map(s => s.trim()).filter(Boolean).join(' ');
+                        if (shortAddr) resolvedLocation = shortAddr;
+                        if (hit.type && hit.type !== 'yes') {
+                            resolvedCategory = `${fallbackCat} · ${hit.type}`;
+                        }
+                        if (hit.lat && hit.lon) {
+                            resolvedMapUrl = `https://map.naver.com/v5/search/${encodeURIComponent(name)}?c=${hit.lon},${hit.lat},16,0,0,0,dh`;
+                        }
+                    }
+                }
+            } catch (e) {}
+
+            if (seq !== placeAutoSearchSeq) return;
+
+            if (!catInput.value.trim() || catInput.dataset.autoFilled === '1' || forceNotify) {
+                catInput.value = resolvedCategory;
+                catInput.dataset.autoFilled = '1';
+            }
+            if (!mapInput.value.trim() || mapInput.dataset.autoFilled === '1' || forceNotify) {
+                mapInput.value = resolvedLocation;
+                mapInput.dataset.autoFilled = '1';
+            }
+            if (!roomInput.value.trim() || roomInput.dataset.autoFilled === '1' || forceNotify) {
+                roomInput.value = resolvedRoom;
+                roomInput.dataset.autoFilled = '1';
+            }
+            updateMapPreview(name, resolvedMapUrl);
+
+            if (statusEl) statusEl.textContent = `자동 검색 완료: ${resolvedLocation}`;
+            if (forceNotify) showToast('식당 정보와 지도를 자동으로 채웠습니다.');
+        }
+
         function openPlaceModal(editId = null) {
             document.getElementById('placeEditId').value = editId || '';
+            const catInput = document.getElementById('placeCategoryInput');
+            const mapInput = document.getElementById('placeMapInput');
+            const roomInput = document.getElementById('placeRoomInput');
+            catInput.dataset.autoFilled = '';
+            mapInput.dataset.autoFilled = '';
+            roomInput.dataset.autoFilled = '';
+
             if (editId) {
                 const p = state.places.find(x => x.id === editId);
                 if (!p) return;
                 document.getElementById('placeModalTitle').textContent = '맛집 정보 수정';
                 document.getElementById('placeNameInput').value = p.name || '';
-                document.getElementById('placeCategoryInput').value = p.category || '';
-                document.getElementById('placeMapInput').value = p.mapInfo || '';
-                document.getElementById('placeRoomInput').value = p.hasRoom || '';
-                document.getElementById('placeCorkageInput').value = p.corkage || '';
+                catInput.value = p.category || '';
+                mapInput.value = p.mapInfo || '';
+                roomInput.value = p.hasRoom || '';
                 document.getElementById('placeImageInput').value = p.image || '';
+                updateMapPreview(p.name || '', p.mapUrl || '');
             } else {
                 document.getElementById('placeModalTitle').textContent = '맛집 추천 등록';
-                ['placeNameInput', 'placeCategoryInput', 'placeMapInput', 'placeRoomInput', 'placeCorkageInput', 'placeImageInput'].forEach(id => {
+                ['placeNameInput', 'placeCategoryInput', 'placeMapInput', 'placeRoomInput', 'placeImageInput', 'placeMapUrlInput'].forEach(id => {
                     document.getElementById(id).value = '';
                 });
+                document.getElementById('placeAutoSearchStatus').textContent = '식당명만 입력하면 음식종류, 위치/역 정보, 룸/단체석 여부, 지도가 자동으로 입력됩니다.';
+                updateMapPreview('', '');
             }
             previewPlaceImage();
             document.getElementById('placeModal').classList.remove('hidden');
@@ -948,6 +1097,38 @@
             }
         }
 
+        function clearPlaceImage() {
+            document.getElementById('placeImageInput').value = '';
+            document.getElementById('placeImageFileInput').value = '';
+            previewPlaceImage();
+        }
+
+        function handlePlaceDropOver(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dz = document.getElementById('placeDropZone');
+            dz.classList.add('border-brand-600', 'bg-brand-50');
+        }
+
+        function handlePlaceDropLeave(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            const dz = document.getElementById('placeDropZone');
+            dz.classList.remove('border-brand-600', 'bg-brand-50');
+        }
+
+        function handlePlaceDrop(e) {
+            e.preventDefault();
+            e.stopPropagation();
+            handlePlaceDropLeave(e);
+            const file = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+            if (file && file.type && file.type.startsWith('image/')) {
+                handlePlaceImageFile({ target: { files: [file] } });
+            } else {
+                showToast('이미지 파일만 드래그해서 넣을 수 있습니다.');
+            }
+        }
+
         function handlePlaceImageFile(event) {
             const file = event.target.files && event.target.files[0];
             if (!file) return;
@@ -964,6 +1145,7 @@
                     ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
                     document.getElementById('placeImageInput').value = canvas.toDataURL('image/jpeg', 0.72);
                     previewPlaceImage();
+                    showToast('맛집 사진이 등록되었습니다.');
                 };
                 img.src = reader.result;
             };
@@ -983,16 +1165,20 @@
             }
         });
 
-        function savePlaceCandidate() {
+        async function savePlaceCandidate() {
             const name = document.getElementById('placeNameInput').value.trim();
             if (!name) return showToast('식당명을 입력해 주세요.');
+            if (!document.getElementById('placeCategoryInput').value.trim() || !document.getElementById('placeMapInput').value.trim()) {
+                await autoSearchPlaceInfo(false);
+            }
             const editId = document.getElementById('placeEditId').value;
+            const mapUrl = document.getElementById('placeMapUrlInput').value.trim() || ('https://map.naver.com/v5/search/' + encodeURIComponent(name));
             const payload = {
                 name,
-                category: document.getElementById('placeCategoryInput').value.trim() || '한식/외식',
-                mapInfo: document.getElementById('placeMapInput').value.trim() || '위치 미입력',
-                hasRoom: document.getElementById('placeRoomInput').value.trim() || '확인 필요',
-                corkage: document.getElementById('placeCorkageInput').value.trim() || '확인 필요',
+                category: document.getElementById('placeCategoryInput').value.trim() || inferCategoryFromName(name),
+                mapInfo: document.getElementById('placeMapInput').value.trim() || inferStationFromName(name),
+                hasRoom: document.getElementById('placeRoomInput').value.trim() || inferRoomFromName(name),
+                mapUrl,
                 image: document.getElementById('placeImageInput').value.trim() || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80'
             };
 
@@ -1035,6 +1221,7 @@
                 const votes = Array.isArray(p.votes) ? p.votes : [];
                 const voted = votes.includes(state.currentUserId);
                 const voterNames = votes.map(id => (TEAM_MEMBERS.find(m => m.id === id) || {}).name).filter(Boolean).join(', ');
+                const mapUrl = p.mapUrl || ('https://map.naver.com/v5/search/' + encodeURIComponent(p.name || ''));
                 return `
                     <article class="rounded-2xl border border-slate-200 overflow-hidden bg-white flex flex-col justify-between shadow-sm">
                         <div>
@@ -1046,12 +1233,13 @@
                                 <div class="flex items-start justify-between gap-2">
                                     <h4 class="font-extrabold text-sm text-slate-900">${p.name}</h4>
                                     <div class="flex items-center gap-1 shrink-0">
+                                        <a href="${mapUrl}" target="_blank" rel="noopener noreferrer" title="지도 보기" class="p-1 rounded-lg hover:bg-brand-50 text-brand-600"><i data-lucide="map-pin" class="w-3.5 h-3.5"></i></a>
                                         <button type="button" onclick="openPlaceModal('${p.id}')" class="p-1 rounded-lg hover:bg-slate-100 text-slate-500"><i data-lucide="pencil" class="w-3.5 h-3.5"></i></button>
                                         <button type="button" onclick="deletePlaceCandidate('${p.id}')" class="p-1 rounded-lg hover:bg-rose-50 text-rose-500"><i data-lucide="trash-2" class="w-3.5 h-3.5"></i></button>
                                     </div>
                                 </div>
                                 <p class="text-[11px] font-bold text-brand-700">${p.category || ''}</p>
-                                <p class="text-[11px] text-slate-500">${p.mapInfo || ''} · ${p.hasRoom || ''} · ${p.corkage || ''}</p>
+                                <p class="text-[11px] text-slate-500">${p.mapInfo || ''} · ${p.hasRoom || ''}</p>
                                 <p class="text-[11px] text-slate-400 truncate">투표자: ${voterNames || '아직 없음'}</p>
                             </div>
                         </div>
