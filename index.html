@@ -1,0 +1,3075 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>찜 (JJIIM) - 기준정보관리팀 회식 및 음료 취합 앱</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            200: '#c7d2fe',
+                            300: '#a5b4fc',
+                            400: '#818cf8',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            700: '#4338ca',
+                            800: '#3730a3',
+                            900: '#312e81',
+                        }
+                    }
+                }
+            }
+        };
+    </script>
+    <style>
+        body {
+            font-family: 'Pretendard', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: #f5f7fb;
+            color: #111827;
+        }
+        .summary-card-base {
+            transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.28s cubic-bezier(0.22, 1, 0.36, 1), background 0.25s ease, border-color 0.25s ease;
+        }
+        .summary-card-base:hover {
+            transform: translateY(-4px);
+        }
+        .summary-tab-active {
+            transform: translateY(-5px) scale(1.01);
+        }
+        .summary-ring-schedule {
+            box-shadow: 0 18px 34px -10px rgba(79, 70, 229, 0.32), 0 0 0 2.5px #6366f1;
+        }
+        .summary-ring-place {
+            box-shadow: 0 18px 34px -10px rgba(16, 185, 129, 0.32), 0 0 0 2.5px #10b981;
+        }
+        .summary-ring-drink {
+            box-shadow: 0 18px 34px -10px rgba(245, 158, 11, 0.32), 0 0 0 2.5px #f59e0b;
+        }
+        @keyframes popIn {
+            0% { opacity: 0; transform: scale(0.96) translateY(6px); }
+            100% { opacity: 1; transform: scale(1) translateY(0); }
+        }
+        .animate-confirm {
+            animation: popIn 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        .custom-scroll::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        .custom-scroll::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 9999px;
+        }
+        .custom-scroll::-webkit-scrollbar-track {
+            background: transparent;
+        }
+    </style>
+</head>
+<body class="min-h-screen pb-16">
+
+    <!-- Toast Container -->
+    <div id="toastContainer" class="fixed bottom-5 right-5 z-[100] flex flex-col gap-2 pointer-events-none"></div>
+
+    <!-- ========================================== -->
+    <!-- TOP HEADER & SUMMARY DASHBOARD             -->
+    <!-- ========================================== -->
+    <header class="bg-white/90 backdrop-blur-md border-b border-gray-200/70 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5">
+            <div class="flex flex-wrap items-center justify-between gap-3">
+                <!-- App Brand Title -->
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-2xl bg-gray-900 text-white flex items-center justify-center shadow-md">
+                        <i data-lucide="share-2" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <div class="flex items-center gap-2">
+                            <h1 class="text-xl sm:text-2xl font-black tracking-tight text-gray-900">찜 <span class="text-brand-600 font-extrabold text-base sm:text-lg">JJIIM</span></h1>
+                            <span class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 border border-brand-200/80 text-[11px] font-extrabold">기준정보관리팀</span>
+                        </div>
+                        <p class="text-[11px] text-gray-400 font-medium">2026.11.27 기준 · 스마트 회식 & 음료 취합</p>
+                    </div>
+                </div>
+
+                <!-- Action Buttons & Active User Switcher -->
+                <div class="flex items-center gap-1.5 sm:gap-2 ml-auto flex-wrap justify-end">
+                    <button type="button" id="githubDbHeaderBtn" onclick="openGithubDbModal()" title="GitHub 저장소 실시간 영구 DB 및 이미지 서버 설정" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white border border-amber-400/70 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap">
+                        <span id="githubDbStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+                        <i data-lucide="git-branch" class="w-3.5 h-3.5"></i>
+                        <span id="githubDbHeaderText">GitHub DB 설정</span>
+                    </button>
+
+                    <button type="button" onclick="copyTeamShareLink()" title="6명의 팀원이 클릭 한 번으로 동일한 실시간 DB에 자동 연결되는 접속 링크 복사" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200/80 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap">
+                        <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                        <span>팀원 공유링크</span>
+                    </button>
+
+                    <button type="button" id="googleDbHeaderBtn" onclick="openGoogleSheetModal()" title="Google Sheets DB 연동 설정" class="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap">
+                        <i data-lucide="database" class="w-3.5 h-3.5"></i>
+                        <span id="googleDbHeaderText">Google DB 연결됨</span>
+                    </button>
+
+                    <button type="button" onclick="resetAllData()" title="진행 중인 회식일정 불참, 장소 투표, 음료 주문을 초기화합니다" class="flex items-center gap-1 px-3 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap">
+                        <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                        <span>초기화</span>
+                    </button>
+
+                    <div class="flex items-center gap-1.5 bg-gray-100/90 p-1 pl-2 rounded-full border border-gray-200/80">
+                        <button type="button" onclick="syncAllRemoteData(true)" title="지금 즉시 팀원 전체 현황 동기화" class="p-1.5 rounded-full bg-white hover:bg-brand-50 text-gray-500 hover:text-brand-600 border border-gray-200/80 transition-all active:scale-95">
+                            <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i>
+                        </button>
+                        <span class="text-[11px] font-semibold text-gray-500 hidden sm:inline whitespace-nowrap">접속자:</span>
+                        <select id="currentUserSelect" onchange="changeCurrentUser(this.value)" class="bg-white text-gray-900 text-xs sm:text-sm font-bold py-1.5 px-3 rounded-full shadow-sm border border-gray-200/60 focus:outline-none focus:ring-2 focus:ring-brand-500 cursor-pointer">
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- ========================================== -->
+    <!-- MAIN CONTENT CONTAINER                     -->
+    <!-- ========================================== -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 pt-5 space-y-5">
+
+        <!-- TOP 3 SUMMARY CARDS -->
+        <section class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <!-- Summary 1: Schedule TOP 3 -->
+            <div id="summaryCardSchedule" onclick="switchTab('schedule')" class="summary-card-base cursor-pointer rounded-3xl p-4 sm:p-5 border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="calendar-check" id="schedSummaryIcon" class="w-4 h-4 text-brand-600"></i>
+                        <h2 id="schedSummaryTitle" class="text-xs sm:text-sm font-extrabold text-gray-800">유력 회식일정 TOP 3</h2>
+                    </div>
+                    <button type="button" id="confirmScheduleBtn" onclick="event.stopPropagation(); toggleConfirmSchedule();" class="flex items-center gap-1 px-3 py-1 rounded-full bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-sm transition-all active:scale-95">
+                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                        <span>확정</span>
+                    </button>
+                </div>
+                <div id="topScheduleList" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Summary 2: Places TOP 3 -->
+            <div id="summaryCardPlace" onclick="switchTab('place')" class="summary-card-base cursor-pointer rounded-3xl p-4 sm:p-5 border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-3">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="utensils" id="placeSummaryIcon" class="w-4 h-4 text-emerald-600"></i>
+                        <h2 id="placeSummaryTitle" class="text-xs sm:text-sm font-extrabold text-gray-800">인기 식당후보 TOP 3</h2>
+                    </div>
+                    <div class="flex items-center gap-1.5">
+                        <span id="totalPlaceVotesBadge" class="px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold">총 0표</span>
+                        <button type="button" id="confirmPlaceBtn" onclick="event.stopPropagation(); toggleConfirmPlace();" class="flex items-center gap-1 px-3 py-1 rounded-full bg-emerald-500 hover:bg-emerald-600 text-white text-xs font-extrabold shadow-sm transition-all active:scale-95">
+                            <i data-lucide="sparkles" class="w-3 h-3"></i>
+                            <span>확정</span>
+                        </button>
+                    </div>
+                </div>
+                <div id="topPlacesList" class="space-y-2 text-xs"></div>
+            </div>
+
+            <!-- Summary 3: Drink Orders -->
+            <div id="summaryCardDrink" onclick="switchTab('drink')" class="summary-card-base cursor-pointer rounded-3xl p-4 sm:p-5 border border-gray-200/80 bg-white">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="flex items-center gap-2">
+                        <i data-lucide="coffee" id="drinkSummaryIcon" class="w-4 h-4 text-amber-500"></i>
+                        <h2 id="drinkSummaryTitle" class="text-xs sm:text-sm font-extrabold text-gray-800">음료 취합 현황</h2>
+                    </div>
+                    <button type="button" id="confirmDrinkBtn" onclick="event.stopPropagation(); toggleConfirmDrink();" class="flex items-center gap-1 px-3 py-1 rounded-full bg-amber-500 hover:bg-amber-600 text-gray-950 text-xs font-extrabold shadow-sm transition-all active:scale-95">
+                        <i data-lucide="sparkles" class="w-3 h-3"></i>
+                        <span>확정</span>
+                    </button>
+                </div>
+                <div class="flex items-end justify-between mt-2">
+                    <div>
+                        <div class="flex items-baseline gap-1.5">
+                            <span id="summaryDrinkCount" class="text-3xl font-black text-gray-900">0</span>
+                            <span id="summaryDrinkUnit" class="text-xs font-bold text-gray-500">잔 담김</span>
+                        </div>
+                        <p id="summaryDrinkSub" class="text-xs text-gray-400 mt-1 truncate max-w-[230px]">아직 주문된 음료가 없습니다</p>
+                    </div>
+                    <span id="drinkSummaryArrow" class="w-8 h-8 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center">
+                        <i data-lucide="arrow-up-right" class="w-4 h-4"></i>
+                    </span>
+                </div>
+            </div>
+        </section>
+
+        <!-- NAVIGATION TABS -->
+        <nav class="bg-gray-200/70 p-1.5 rounded-2xl grid grid-cols-4 gap-1.5">
+            <button type="button" id="tabBtn-schedule" onclick="switchTab('schedule')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+                <i data-lucide="calendar" class="w-4 h-4"></i>
+                <span>회식일정</span>
+            </button>
+            <button type="button" id="tabBtn-place" onclick="switchTab('place')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+                <i data-lucide="map-pin" class="w-4 h-4"></i>
+                <span>회식장소</span>
+            </button>
+            <button type="button" id="tabBtn-drink" onclick="switchTab('drink')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+                <i data-lucide="cup-soda" class="w-4 h-4"></i>
+                <span>음료주문</span>
+            </button>
+            <button type="button" id="tabBtn-history" onclick="switchTab('history')" class="flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold transition-all">
+                <i data-lucide="history" class="w-4 h-4"></i>
+                <span>이력관리</span>
+            </button>
+        </nav>
+
+        <!-- ========================================== -->
+        <!-- TAB 1: SCHEDULE                            -->
+        <!-- ========================================== -->
+        <section id="tabPanel-schedule" class="space-y-4">
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-200/70 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-gray-900">주차별 회식 가능일정 체크</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">본인이 <strong class="text-rose-600">참석 불가능한 날짜</strong>만 클릭해서 불참 표시해 주세요. (전 팀원 실시간 공유)</p>
+                    </div>
+                    <div class="flex items-center gap-2 flex-wrap">
+                        <div class="inline-flex bg-gray-100 p-1 rounded-xl border border-gray-200/60">
+                            <button type="button" id="weekRangeBtn-2" onclick="setWeekRange(2)" class="px-2.5 py-1 rounded-lg text-xs font-bold">2주</button>
+                            <button type="button" id="weekRangeBtn-4" onclick="setWeekRange(4)" class="px-2.5 py-1 rounded-lg text-xs font-bold">4주</button>
+                            <button type="button" id="weekRangeBtn-6" onclick="setWeekRange(6)" class="px-2.5 py-1 rounded-lg text-xs font-bold">6주</button>
+                        </div>
+                        <button type="button" onclick="toggleMiniCalendar()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 text-xs font-bold border border-brand-200/70">
+                            <i data-lucide="calendar-days" class="w-3.5 h-3.5"></i>
+                            <span>달력 보기</span>
+                        </button>
+                        <button type="button" onclick="clearAllScheduleChecks()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200/70">
+                            <i data-lucide="eraser" class="w-3.5 h-3.5"></i>
+                            <span>불참 초기화</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Optional Mini Calendar View -->
+                <div id="miniCalendarBox" class="hidden mt-4 p-4 rounded-2xl bg-slate-50 border border-slate-200/80"></div>
+
+                <!-- Weekly Schedule Matrix Container -->
+                <div id="scheduleTablesContainer" class="mt-4 space-y-5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 2: PLACES                              -->
+        <!-- ========================================== -->
+        <section id="tabPanel-place" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-4 sm:p-6 border border-gray-200/70 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-gray-900">회식 맛집 후보 & 실시간 투표</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">가고 싶은 회식장소를 추천(사진 영구 저장)하고 원하는 후보에 복수 투표해 주세요.</p>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <button type="button" onclick="clearAllPlaceVotes()" class="flex items-center gap-1 px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200/70">
+                            <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+                            <span>투표 초기화</span>
+                        </button>
+                        <button type="button" onclick="openPlaceModal()" class="flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-md shadow-brand-600/20 transition-all active:scale-95">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span>신규 맛집 추천 등록</span>
+                        </button>
+                    </div>
+                </div>
+
+                <div id="placesGrid" class="mt-5 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"></div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 3: DRINK ORDERS                        -->
+        <!-- ========================================== -->
+        <section id="tabPanel-drink" class="hidden space-y-5">
+            <!-- 3 Cafe Brand Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-3.5" id="cafeBrandCards"></div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-12 gap-5">
+                <!-- Left: Drink Option Selector -->
+                <div class="lg:col-span-7 bg-white rounded-3xl p-5 sm:p-6 border border-gray-200/70 shadow-sm space-y-5">
+                    <div class="flex items-center justify-between border-b border-gray-100 pb-3.5">
+                        <div class="flex items-center gap-2">
+                            <span id="selectedCafeBadge" class="px-2.5 py-1 rounded-lg bg-[#00704A] text-white text-xs font-extrabold">스타벅스</span>
+                            <h3 class="text-base font-extrabold text-gray-900">음료 옵션 선택</h3>
+                        </div>
+                        <span class="text-[11px] font-semibold text-gray-400">2026.11.27 시즌 메뉴 반영</span>
+                    </div>
+
+                    <!-- Drink Menu Search & TOP 50 Dropdown -->
+                    <div class="space-y-2">
+                        <div class="flex items-center justify-between">
+                            <label class="text-xs font-extrabold text-gray-700">음료 메뉴 (리스트 선택 또는 직접 입력)</label>
+                            <span class="px-2 py-0.5 rounded-full bg-brand-50 text-brand-700 text-[11px] font-extrabold">시즌·인기 TOP 50</span>
+                        </div>
+
+                        <div class="relative">
+                            <div class="flex items-center bg-gray-50 border border-gray-200 rounded-2xl px-3.5 py-2.5 focus-within:ring-2 focus-within:ring-brand-500/20 focus-within:border-brand-500">
+                                <i data-lucide="search" class="w-4 h-4 text-gray-400 mr-2 shrink-0"></i>
+                                <input type="text" id="drinkMenuSearchInput" oninput="filterDrinkMenuDropdown(this.value)" onfocus="openDrinkMenuDropdown()" placeholder="2026.11.27 시즌·인기 TOP 50 검색 또는 직접 입력" class="w-full bg-transparent text-xs sm:text-sm font-semibold text-gray-900 focus:outline-none">
+                                <button type="button" onclick="clearDrinkMenuInput()" class="p-1 text-gray-400 hover:text-gray-600">
+                                    <i data-lucide="x" class="w-4 h-4"></i>
+                                </button>
+                            </div>
+
+                            <!-- Dropdown List (Up to 50 Menus) -->
+                            <div id="drinkMenuDropdown" class="hidden absolute left-0 right-0 mt-1.5 bg-white border border-gray-200 rounded-2xl shadow-xl max-h-72 overflow-y-auto custom-scroll z-20 p-1.5"></div>
+                        </div>
+
+                        <!-- Quick Top 8 Chips -->
+                        <div id="quickMenuChips" class="flex flex-wrap gap-1.5 pt-1"></div>
+                    </div>
+
+                    <!-- Temperature & Size -->
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-700 mb-2">온도 (HOT / ICE)</label>
+                            <div class="grid grid-cols-2 gap-2">
+                                <button type="button" id="tempBtn-ICE" onclick="selectDrinkTemp('ICE')" class="py-2.5 rounded-xl text-xs font-extrabold border transition-all">🧊 ICE (차갑게)</button>
+                                <button type="button" id="tempBtn-HOT" onclick="selectDrinkTemp('HOT')" class="py-2.5 rounded-xl text-xs font-extrabold border transition-all">🔥 HOT (따뜻하게)</button>
+                            </div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-extrabold text-gray-700 mb-2">사이즈</label>
+                            <div id="drinkSizeButtons" class="grid grid-cols-3 gap-2"></div>
+                        </div>
+                    </div>
+
+                    <!-- Submit Order Button -->
+                    <div class="pt-2 flex items-center gap-2">
+                        <button type="button" id="cancelEditDrinkBtn" onclick="cancelEditDrinkOrder()" class="hidden px-4 py-3 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-extrabold">수정 취소</button>
+                        <button type="button" id="submitDrinkOrderBtn" onclick="submitDrinkOrder()" class="flex-1 py-3.5 px-5 rounded-2xl bg-brand-600 hover:bg-brand-700 text-white text-sm font-extrabold shadow-lg shadow-brand-600/20 transition-all active:scale-98 flex items-center justify-center gap-2">
+                            <i data-lucide="plus-circle" class="w-4 h-4"></i>
+                            <span id="submitDrinkOrderBtnText">주문목록에 담기</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Right: Shared Team Drink Order List -->
+                <div class="lg:col-span-5 bg-white rounded-3xl p-5 sm:p-6 border border-gray-200/70 shadow-sm flex flex-col justify-between">
+                    <div>
+                        <!-- Header (Single-line whitespace-nowrap, NO 팀 공유 임시저장 badge) -->
+                        <div class="flex items-center justify-between gap-2 pb-3.5 border-b border-gray-100 flex-nowrap">
+                            <div class="flex items-center gap-2 whitespace-nowrap">
+                                <h3 class="text-base font-extrabold text-gray-900 whitespace-nowrap">음료 주문목록</h3>
+                                <span id="drinkListCountBadge" class="px-2.5 py-0.5 rounded-full bg-brand-50 text-brand-700 text-xs font-extrabold whitespace-nowrap">0잔</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 whitespace-nowrap">
+                                <button type="button" onclick="clearAllDrinks()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-rose-50 hover:bg-rose-100 text-rose-600 border border-rose-200/80 text-xs font-bold whitespace-nowrap">
+                                    <i data-lucide="rotate-ccw" class="w-3 h-3"></i>
+                                    <span>초기화</span>
+                                </button>
+                                <button type="button" id="webhookToggleBtn" onclick="toggleWebhookSettings()" class="flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-emerald-50 hover:bg-emerald-100 text-emerald-700 border border-emerald-200/80 text-xs font-bold whitespace-nowrap">
+                                    <span id="webhookStatusDot" class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span>
+                                    <i data-lucide="settings" class="w-3 h-3"></i>
+                                    <span id="webhookStatusLabel">웹훅 연결됨</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Webhook Settings Popup Box (with permanent Save button) -->
+                        <div id="webhookConfigBox" class="hidden mt-3 p-3.5 rounded-2xl bg-slate-50 border border-slate-200 space-y-2 animate-confirm">
+                            <div class="flex items-center justify-between">
+                                <span class="text-xs font-extrabold text-gray-800">구글챗 팀 메신저 웹훅 URL 설정</span>
+                                <span class="text-[10px] font-bold text-emerald-600">영구 고정됨</span>
+                            </div>
+                            <div class="flex items-center gap-1.5">
+                                <input type="text" id="webhookUrlInput" placeholder="https://chat.googleapis.com/v1/spaces/..." class="flex-1 bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                                <button type="button" onclick="saveWebhookUrlFromButton()" class="px-3.5 py-2 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold whitespace-nowrap shadow-sm">저장</button>
+                            </div>
+                            <p class="text-[10px] text-gray-500">한 번 저장하면 새로고침·재접속 후에도 초기화되지 않고 영구 유지됩니다.</p>
+                        </div>
+
+                        <!-- Order List Items -->
+                        <div id="drinkOrderListContainer" class="mt-4 space-y-2.5 max-h-[340px] overflow-y-auto custom-scroll"></div>
+                    </div>
+
+                    <!-- Aggregated Drink Summary & Copy Box -->
+                    <div id="drinkAggregatedBox" class="mt-4 pt-3.5 border-t border-gray-100 space-y-2.5">
+                        <div id="drinkAggregatedSummary" class="text-xs text-gray-600 bg-gray-50 rounded-2xl p-3 border border-gray-100"></div>
+                        <button type="button" onclick="copyDrinkOrderSummary()" class="w-full py-2.5 px-4 rounded-xl bg-gray-900 hover:bg-gray-800 text-white text-xs font-extrabold flex items-center justify-center gap-1.5 transition-all active:scale-98">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i>
+                            <span>주문 취합 텍스트 복사하기</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- TAB 4: HISTORY LOGS                        -->
+        <!-- ========================================== -->
+        <section id="tabPanel-history" class="hidden space-y-4">
+            <div class="bg-white rounded-3xl p-5 sm:p-6 border border-gray-200/70 shadow-sm">
+                <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-gray-100">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-gray-900">확정 이력관리 (회식일정 · 장소 · 음료)</h3>
+                        <p class="text-xs text-gray-500 mt-0.5">상단 요약 카드에서 [확정]을 누른 내역이 일자별로 영구 기록됩니다.</p>
+                    </div>
+                    <button type="button" onclick="clearAllHistoryLogs()" class="flex items-center gap-1 px-3 py-1.5 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 text-xs font-bold border border-rose-200/70">
+                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        <span>이력 전체 삭제</span>
+                    </button>
+                </div>
+                <div id="historyLogsContainer" class="mt-4 space-y-3"></div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- ========================================== -->
+    <!-- MODAL 1: First-Visit Member Selector       -->
+    <!-- ========================================== -->
+    <div id="firstVisitModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-md w-full p-6 shadow-2xl border border-gray-100 animate-confirm">
+            <div class="text-center space-y-1.5 mb-5">
+                <div class="w-12 h-12 rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center mx-auto mb-2">
+                    <i data-lucide="users" class="w-6 h-6"></i>
+                </div>
+                <h3 class="text-lg font-black text-gray-900">반갑습니다! 본인을 선택해 주세요</h3>
+                <p class="text-xs text-gray-500">선택하신 팀원 정보는 이 PC에 기억되며 언제든 상단에서 변경할 수 있습니다.</p>
+            </div>
+            <div id="firstVisitMemberGrid" class="grid grid-cols-2 gap-2.5"></div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 2: Add / Edit Place Recommendation   -->
+    <!-- ========================================== -->
+    <div id="placeModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 animate-confirm max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <h3 id="placeModalTitle" class="text-base sm:text-lg font-extrabold text-gray-900">신규 회식장소 추천 등록</h3>
+                <button type="button" onclick="closePlaceModal()" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <form id="placeForm" onsubmit="savePlace(event)" class="mt-4 space-y-3.5">
+                <input type="hidden" id="editPlaceId" value="">
+
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">맛집 이름 <span class="text-rose-500">*</span></label>
+                    <input type="text" id="placeNameInput" required placeholder="예: 성수 우대갈비 본점" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+
+                <div class="space-y-2">
+                    <label class="block text-xs font-bold text-gray-700">맛집 대표이미지 <span class="text-rose-500">*</span> <span class="text-[11px] font-normal text-gray-400">(파일 선택 · 캡처 Ctrl+V · 이미지 URL 모두 영구 저장)</span></label>
+
+                    <div id="placeImgDropzone" onclick="document.getElementById('placeImgFileInput').click()" class="cursor-pointer rounded-2xl border-2 border-dashed border-brand-200 hover:border-brand-400 bg-brand-50/40 hover:bg-brand-50/80 p-3 text-center transition-all">
+                        <input type="file" id="placeImgFileInput" accept="image/*" class="hidden" onchange="handlePlaceImageFile(this.files[0])">
+                        <div class="flex items-center justify-center gap-2 text-xs font-bold text-brand-700">
+                            <i data-lucide="image-plus" class="w-4 h-4"></i>
+                            <span>클릭하여 사진 업로드 또는 화면 캡처 후 <kbd class="px-1.5 py-0.5 bg-white border border-brand-200 rounded text-[10px]">Ctrl+V</kbd> 붙여넣기</span>
+                        </div>
+                        <p class="text-[10px] text-gray-500 mt-0.5">자동 최적화 압축되어 새로고침·재접속 및 6명 팀원 전원 PC에서 사진이 영구 유지됩니다.</p>
+                    </div>
+
+                    <div id="placeImgPreviewBox" class="hidden relative rounded-2xl overflow-hidden border border-gray-200 h-36 bg-gray-100">
+                        <img id="placeImgPreviewEl" src="" alt="미리보기" class="w-full h-full object-cover">
+                        <div class="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent px-3 py-1.5 flex items-center justify-between">
+                            <span id="placeImgPreviewStatus" class="text-[11px] font-bold text-emerald-300">✅ 영구 저장용 이미지 준비 완료</span>
+                            <button type="button" onclick="clearPlaceImageSelection()" class="px-2 py-0.5 rounded-lg bg-white/90 hover:bg-white text-rose-600 text-[10px] font-extrabold">변경/삭제</button>
+                        </div>
+                    </div>
+
+                    <input type="text" id="placeImgInput" oninput="handlePlaceImageUrlInput(this.value)" placeholder="또는 이미지 주소(https://...) 직접 붙여넣기" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+
+                <div class="p-3.5 rounded-2xl bg-slate-50 border border-slate-200/80 space-y-3">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-gray-700">상세 매장 정보 (비워두면 자동 완성)</span>
+                        <span id="lookupStatusText" class="text-[10px] text-gray-400 font-medium">등록 시 자동 검색 지원</span>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">음식 종류 / 대표메뉴</label>
+                            <input type="text" id="placeCategoryInput" placeholder="예: 숙성 한우 / 돼지갈비" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">위치 / 역세권 정보</label>
+                            <input type="text" id="placeMapInput" placeholder="예: 성수역 3번출구 도보 4분" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs">
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">룸 / 단체석 여부</label>
+                            <select id="placeRoomInput" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                                <option value="자동조회">자동조회</option>
+                                <option value="프라이빗 룸 완비 (6~12인)">프라이빗 룸 완비 (6~12인)</option>
+                                <option value="단체석 구비 (파티션)">단체석 구비 (파티션)</option>
+                                <option value="홀 단체 테이블 가능">홀 단체 테이블 가능</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-[11px] font-bold text-gray-600 mb-1">콜키지 정보</label>
+                            <select id="placeCorkageInput" class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold">
+                                <option value="자동조회">자동조회</option>
+                                <option value="콜키지 프리 (무료)">콜키지 프리 (무료)</option>
+                                <option value="콜키지 가능 (병당 유료)">콜키지 가능 (병당 유료)</option>
+                                <option value="매장 문의 필요">매장 문의 필요</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" onclick="closePlaceModal()" class="px-4 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-bold">취소</button>
+                    <button type="submit" id="savePlaceSubmitBtn" class="px-5 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white text-xs font-extrabold shadow-md shadow-brand-600/20">저장 및 등록하기</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 3: Google Sheets Permanent DB        -->
+    <!-- ========================================== -->
+    <div id="googleSheetModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 animate-confirm">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base font-extrabold text-gray-900">Google Sheets 영구 DB 연동</h3>
+                        <p class="text-[11px] text-gray-500">한 번 설정된 주소는 새로고침·재접속 후에도 영구 유지됩니다</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeGoogleSheetModal()" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3">
+                <div>
+                    <label class="block text-xs font-bold text-gray-700 mb-1">Apps Script 웹 앱 URL (`/exec`)</label>
+                    <input type="text" id="googleSheetUrlInput" placeholder="https://script.google.com/macros/s/.../exec" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500/20 focus:border-emerald-500">
+                </div>
+
+                <div id="googleSheetTestResult" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px]"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                    <button type="button" id="runSheetTestBtn" onclick="testGoogleSheetConnection()" class="px-3.5 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs flex items-center gap-1.5">
+                        <i data-lucide="activity" class="w-3.5 h-3.5"></i>
+                        <span>연동 테스트 실행</span>
+                    </button>
+                    <div class="flex gap-2 ml-auto">
+                        <button type="button" onclick="closeGoogleSheetModal()" class="px-4 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-bold text-xs">닫기</button>
+                        <button type="button" onclick="saveGoogleSheetUrl()" class="px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-bold text-xs shadow-md shadow-emerald-600/20">연동 및 저장</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- MODAL 4: GitHub Real-Time DB & Team Sync   -->
+    <!-- ========================================== -->
+    <div id="githubDbModal" class="hidden fixed inset-0 z-50 bg-gray-900/60 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white rounded-3xl max-w-lg w-full p-5 sm:p-6 shadow-2xl border border-gray-100 animate-confirm max-h-[92vh] overflow-y-auto">
+            <div class="flex items-center justify-between pb-3 border-b border-gray-100">
+                <div class="flex items-center gap-2">
+                    <span class="w-8 h-8 rounded-xl bg-gray-900 text-white flex items-center justify-center">
+                        <i data-lucide="git-branch" class="w-4 h-4"></i>
+                    </span>
+                    <div>
+                        <h3 class="text-base sm:text-lg font-extrabold text-gray-900">GitHub 실시간 영구 DB 연동 (권장)</h3>
+                        <p class="text-[11px] text-gray-500">사내 도메인 로그인 차단 없이 6명 전원 실시간 공유 + 맛집 사진 영구 저장</p>
+                    </div>
+                </div>
+                <button type="button" onclick="closeGithubDbModal()" class="p-1.5 rounded-full bg-gray-100 hover:bg-gray-200 text-gray-600">
+                    <i data-lucide="x" class="w-4 h-4"></i>
+                </button>
+            </div>
+
+            <div class="mt-4 space-y-3 text-xs">
+                <div class="p-3.5 rounded-2xl bg-brand-50/70 border border-brand-200/80 text-brand-950 space-y-1.5">
+                    <p class="font-extrabold text-brand-800">🚀 Haru7612/jjiim 연동 방법</p>
+                    <ol class="list-decimal pl-4 space-y-1 text-[11px] text-brand-900 leading-relaxed">
+                        <li>이 파일을 <strong>index.html</strong>로 저장소에 업로드 후 <strong>Settings → Pages</strong>에서 배포합니다.</li>
+                        <li>GitHub 계정 <strong>Settings → Developer settings → Fine-grained tokens</strong>에서 저장소의 <strong>Contents (Read and write)</strong> 권한 토큰을 발급합니다.</li>
+                        <li>아래에 입력 후 <strong>[연동 및 영구 저장]</strong> → <strong>[6명 팀원 공유링크 복사]</strong>로 팀 채팅방에 공유하세요!</li>
+                    </ol>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">GitHub 아이디(Owner)</label>
+                        <input type="text" id="ghOwnerInput" placeholder="Haru7612" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">저장소 이름(Repo)</label>
+                        <input type="text" id="ghRepoInput" placeholder="jjiim" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                    <div>
+                        <label class="block text-[11px] font-bold text-gray-700 mb-1">브랜치(Branch)</label>
+                        <input type="text" id="ghBranchInput" value="main" placeholder="main" class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-[11px] font-bold text-gray-700 mb-1">GitHub Personal Access Token (Contents Read & Write 권한)</label>
+                    <input type="password" id="ghTokenInput" placeholder="github_pat_..." class="w-full bg-gray-50 border border-gray-200 rounded-xl px-3.5 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-brand-500/20 focus:border-brand-500">
+                </div>
+
+                <div id="githubDbTestResult" class="hidden p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] space-y-1"></div>
+
+                <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-gray-100">
+                    <div class="flex items-center gap-1.5">
+                        <button type="button" id="runGithubTestBtn" onclick="testGithubDbConnection()" class="px-3 py-2 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-800 font-bold text-xs flex items-center gap-1">
+                            <i data-lucide="activity" class="w-3.5 h-3.5"></i> 연동 테스트
+                        </button>
+                        <button type="button" onclick="copyTeamShareLink()" class="px-3 py-2 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200 font-bold text-xs flex items-center gap-1">
+                            <i data-lucide="copy" class="w-3.5 h-3.5"></i> 6명 팀원 공유링크 복사
+                        </button>
+                    </div>
+                    <div class="flex items-center gap-1.5 ml-auto">
+                        <button type="button" onclick="disconnectGithubDb()" class="px-3 py-2 rounded-xl bg-rose-50 hover:bg-rose-100 text-rose-600 font-bold text-xs">해제</button>
+                        <button type="button" onclick="saveGithubDbConfig()" class="px-4 py-2 rounded-xl bg-gray-900 hover:bg-gray-800 text-white font-bold text-xs shadow-md">연동 및 영구 저장</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ========================================== -->
+    <!-- JAVASCRIPT APPLICATION LOGIC               -->
+    <!-- ========================================== -->
+    <script>
+        // 1. 기준정보관리팀 팀원 명단 (성별 아이콘 완전 제거)
+        const TEAM_MEMBERS = [
+            { id: 'm1', name: '박상일', role: '팀장', color: 'bg-indigo-100 text-indigo-700' },
+            { id: 'm2', name: '서찬민', role: '파트장', color: 'bg-blue-100 text-blue-700' },
+            { id: 'm3', name: '윤지민', role: '담당', color: 'bg-emerald-100 text-emerald-700' },
+            { id: 'm4', name: '이윤지', role: '담당', color: 'bg-amber-100 text-amber-700' },
+            { id: 'm5', name: '박찬영', role: '담당', color: 'bg-purple-100 text-purple-700' },
+            { id: 'm6', name: '이슬비', role: '담당', color: 'bg-rose-100 text-rose-700' }
+        ];
+
+        // 2. 초기 회식장소 후보 시드
+        const DEFAULT_PLACES = [
+            {
+                id: 'p1',
+                name: '청담 한우다이닝 우월',
+                image: 'https://images.unsplash.com/photo-1544025162-d76694265947?auto=format&fit=crop&w=800&q=80',
+                category: '프리미엄 한우 오마카세 / 구이',
+                mapInfo: '압구정로데오역 4번출구 도보 5분',
+                hasRoom: '프라이빗 룸 완비 (6~12인)',
+                corkage: '콜키지 프리 (병수 무제한)',
+                votes: []
+            },
+            {
+                id: 'p2',
+                name: '을지로 산수갑산 본점',
+                image: 'https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80',
+                category: '전통 순대모듬 / 대창순대전골',
+                mapInfo: '을지로4가역 10번출구 도보 3분',
+                hasRoom: '단체석 구비 (파티션)',
+                corkage: '유료 (병당 2만원)',
+                votes: []
+            },
+            {
+                id: 'p3',
+                name: '스시 코우지 파인다이닝',
+                image: 'https://images.unsplash.com/photo-1579871494447-9811cf80d66c?auto=format&fit=crop&w=800&q=80',
+                category: '일식 디너 오마카세 / 사시미',
+                mapInfo: '삼성역 5번출구 도보 6분',
+                hasRoom: '프라이빗 룸 완비 (6~12인)',
+                corkage: '콜키지 프리 (2병까지 무료)',
+                votes: []
+            }
+        ];
+
+        // 3. 2026년 11월 27일 기준 카페별 시즌메뉴 · 인기메뉴 TOP 50
+        const CAFES = [
+            {
+                id: 'starbucks',
+                name: '스타벅스',
+                slogan: 'To inspire and nurture the human spirit',
+                bgClass: 'bg-[#00704A] text-white',
+                badgeClass: 'bg-[#00704A] text-white',
+                ringClass: 'ring-4 ring-[#00704A]/30 border-[#00704A]',
+                sizes: ['Tall', 'Grande', 'Venti'],
+                defaultSize: 'Tall',
+                menus: [
+                    { name: '토피 넛 라떼', tag: '11월 시즌' },
+                    { name: '페퍼민트 모카', tag: '11월 시즌' },
+                    { name: '더블 에스프레소 크림 라떼', tag: '11월 시즌' },
+                    { name: '논알코올 홀리데이 패션 티 뱅쇼', tag: '11월 시즌' },
+                    { name: '골든 캐모마일 릴렉서', tag: '11월 시즌' },
+                    { name: '말차 크림 브륄레 라떼', tag: '11월 시즌' },
+                    { name: '산타 베어리스타 밀크티', tag: '11월 시즌' },
+                    { name: '스노우 바닐라 크림 콜드 브루', tag: '11월 시즌' },
+                    { name: '윈터 스카치 바닐라 라떼', tag: '11월 시즌' },
+                    { name: '홀리데이 시나몬 돌체 라떼', tag: '11월 시즌' },
+                    { name: '카페 아메리카노', tag: '인기 BEST' },
+                    { name: '카페 라떼', tag: '인기 BEST' },
+                    { name: '스타벅스 돌체 라떼', tag: '인기 BEST' },
+                    { name: '자몽 허니 블랙 티', tag: '인기 BEST' },
+                    { name: '바닐라 크림 콜드 브루', tag: '인기 BEST' },
+                    { name: '콜드 브루', tag: '인기 BEST' },
+                    { name: '디카페인 카페 아메리카노', tag: '인기 BEST' },
+                    { name: '디카페인 카페 라떼', tag: '인기 BEST' },
+                    { name: '카라멜 마키아또', tag: '인기' },
+                    { name: '돌체 콜드 브루', tag: '인기' },
+                    { name: '제주 말차 크림 프라푸치노', tag: '인기' },
+                    { name: '자바 칩 프라푸치노', tag: '인기' },
+                    { name: '유자 민트 티', tag: '인기' },
+                    { name: '쿨 라임 피지오', tag: '인기' },
+                    { name: '바닐라 플랫 화이트', tag: '인기' },
+                    { name: '스타벅스 클래식 밀크 티', tag: '인기' },
+                    { name: '제주 유기농 말차로 만든 라떼', tag: '인기' },
+                    { name: '화이트 초콜릿 모카', tag: '인기' },
+                    { name: '카페 모카', tag: '인기' },
+                    { name: '카푸치노', tag: '인기' },
+                    { name: '블론드 바닐라 더블 샷 마키아또', tag: '시그니처' },
+                    { name: '브라운 슈가 오트 쉐이큰 에스프레소', tag: '시그니처' },
+                    { name: '오트 콜드 브루', tag: '시그니처' },
+                    { name: '나이트로 바닐라 크림', tag: '시그니처' },
+                    { name: '얼 그레이 바닐라 티 라떼', tag: '시그니처' },
+                    { name: '피치 딸기 피지오', tag: '시그니처' },
+                    { name: '딸기 딜라이트 요거트 블렌디드', tag: '시그니처' },
+                    { name: '망고 패션 티 블렌디드', tag: '시그니처' },
+                    { name: '망고 바나나 블렌디드', tag: '시그니처' },
+                    { name: '초콜릿 크림 칩 프라푸치노', tag: '시그니처' },
+                    { name: '카라멜 프라푸치노', tag: '시그니처' },
+                    { name: '에스프레소 프라푸치노', tag: '시그니처' },
+                    { name: '시그니처 초콜릿', tag: '논커피' },
+                    { name: '스팀 우유', tag: '논커피' },
+                    { name: '민트 블렌드 티', tag: '티' },
+                    { name: '얼 그레이 티', tag: '티' },
+                    { name: '캐모마일 블렌드 티', tag: '티' },
+                    { name: '히비스커스 블렌드 티', tag: '티' },
+                    { name: '잉글리쉬 브렉퍼스트 티', tag: '티' },
+                    { name: '제주 비자림 콜드 브루', tag: '시그니처' }
+                ]
+            },
+            {
+                id: 'mammoth',
+                name: '매머드커피',
+                slogan: '더 크고, 더 진하게! 압도적 가성비',
+                bgClass: 'bg-[#FFD400] text-gray-950',
+                badgeClass: 'bg-[#FFD400] text-gray-950',
+                ringClass: 'ring-4 ring-[#FFD400]/45 border-amber-500',
+                sizes: ['S', 'M', 'L'],
+                defaultSize: 'M',
+                menus: [
+                    { name: '군고구마 크림 라떼', tag: '11월 시즌' },
+                    { name: '홀리데이 시나몬 뱅쇼', tag: '11월 시즌' },
+                    { name: '토피넛 크런치 라떼', tag: '11월 시즌' },
+                    { name: '제주 한라봉 유자티', tag: '11월 시즌' },
+                    { name: '체리 초코 크림 모카', tag: '11월 시즌' },
+                    { name: '윈터 슈크림 바닐라 라떼', tag: '11월 시즌' },
+                    { name: '흑임자 크림 오트 라떼', tag: '11월 시즌' },
+                    { name: '애플 시나몬 블랙티', tag: '11월 시즌' },
+                    { name: '아메리카노', tag: '인기 BEST' },
+                    { name: '꿀 라떼', tag: '인기 BEST' },
+                    { name: '아몬드 아메리카노', tag: '인기 BEST' },
+                    { name: '아몬드 라떼', tag: '인기 BEST' },
+                    { name: '바닐라 라떼', tag: '인기 BEST' },
+                    { name: '매머드 커피 (달달연유)', tag: '인기 BEST' },
+                    { name: '카페 라떼', tag: '인기 BEST' },
+                    { name: '디카페인 아메리카노', tag: '인기 BEST' },
+                    { name: '디카페인 카페 라떼', tag: '인기' },
+                    { name: '코코넛 사이공 라떼', tag: '인기' },
+                    { name: '달고나 카페라떼', tag: '인기' },
+                    { name: '헤이즐넛 커피', tag: '인기' },
+                    { name: '카라멜 마끼아또', tag: '인기' },
+                    { name: '카페 모카', tag: '인기' },
+                    { name: '콜드브루', tag: '인기' },
+                    { name: '콜드브루 라떼', tag: '인기' },
+                    { name: '돌체 콜드브루 라떼', tag: '인기' },
+                    { name: '복숭아 아이스티', tag: '인기' },
+                    { name: '제로 복숭아 아이스티', tag: '인기' },
+                    { name: '아샷추 (아이스티+샷)', tag: '인기' },
+                    { name: '딸기 크림 라떼', tag: '인기' },
+                    { name: '초코 라떼', tag: '인기' },
+                    { name: '그린티 라떼', tag: '시그니처' },
+                    { name: '로얄 밀크티 라떼', tag: '시그니처' },
+                    { name: '고구마 라떼', tag: '시그니처' },
+                    { name: '옥수수 라떼', tag: '시그니처' },
+                    { name: '곡물 라떼', tag: '시그니처' },
+                    { name: '민트 초코 라떼', tag: '시그니처' },
+                    { name: '자몽 에이드', tag: '에이드' },
+                    { name: '레몬 에이드', tag: '에이드' },
+                    { name: '청포도 에이드', tag: '에이드' },
+                    { name: '체리 코크', tag: '에이드' },
+                    { name: '플레인 요거트 스무디', tag: '스무디' },
+                    { name: '딸기 요거트 스무디', tag: '스무디' },
+                    { name: '망고 요거트 스무디', tag: '스무디' },
+                    { name: '블루베리 요거트 스무디', tag: '스무디' },
+                    { name: '쿠앤크 프라페', tag: '프라페' },
+                    { name: '자바칩 프라페', tag: '프라페' },
+                    { name: '민트초코 프라페', tag: '프라페' },
+                    { name: '페퍼민트 티', tag: '티' },
+                    { name: '캐모마일 티', tag: '티' },
+                    { name: '유자차', tag: '티' }
+                ]
+            },
+            {
+                id: 'bombom',
+                name: '카페봄봄',
+                slogan: '일상 속 달콤한 휴식, 봄봄 테이크아웃',
+                bgClass: 'bg-[#FF6B00] text-white',
+                badgeClass: 'bg-[#FF6B00] text-white',
+                ringClass: 'ring-4 ring-[#FF6B00]/35 border-[#FF6B00]',
+                sizes: ['Regular', 'Large', '1L보틀'],
+                defaultSize: 'Large',
+                menus: [
+                    { name: '겨울밤 뱅쇼 티', tag: '11월 시즌' },
+                    { name: '꿀고구마 크림 라떼', tag: '11월 시즌' },
+                    { name: '토피넛 시그니처 라떼', tag: '11월 시즌' },
+                    { name: '생강 배 도라지 티', tag: '11월 시즌' },
+                    { name: '슈크림 슈페너', tag: '11월 시즌' },
+                    { name: '설향 딸기 듬뿍 라떼', tag: '11월 시즌' },
+                    { name: '시나몬 애플 유자티', tag: '11월 시즌' },
+                    { name: '흑당 버블 밀크티 HOT', tag: '11월 시즌' },
+                    { name: '아메리카노', tag: '인기 BEST' },
+                    { name: '디카페인 아메리카노', tag: '인기 BEST' },
+                    { name: '달고나 카페라떼', tag: '인기 BEST' },
+                    { name: '연유 라떼', tag: '인기 BEST' },
+                    { name: '폭탄 초코', tag: '인기 BEST' },
+                    { name: '카페 라떼', tag: '인기 BEST' },
+                    { name: '바닐라 라떼', tag: '인기 BEST' },
+                    { name: '헤이즐넛 라떼', tag: '인기' },
+                    { name: '카라멜 마끼아또', tag: '인기' },
+                    { name: '카페 모카', tag: '인기' },
+                    { name: '콜드브루 아메리카노', tag: '인기' },
+                    { name: '콜드브루 돌체라떼', tag: '인기' },
+                    { name: '복숭아 아이스티', tag: '인기' },
+                    { name: '아샷추 (복숭아티+샷)', tag: '인기' },
+                    { name: '제로 슈가 복숭아 아이스티', tag: '인기' },
+                    { name: '쿠키 프라페', tag: '인기' },
+                    { name: '민트초코 프라페', tag: '인기' },
+                    { name: '녹차 라떼', tag: '시그니처' },
+                    { name: '고구마 라떼', tag: '시그니처' },
+                    { name: '오곡 라떼', tag: '시그니처' },
+                    { name: '밀크티 라떼', tag: '시그니처' },
+                    { name: '초코 라떼', tag: '시그니처' },
+                    { name: '딸기 라떼', tag: '시그니처' },
+                    { name: '망고 스무디', tag: '스무디' },
+                    { name: '딸기 스무디', tag: '스무디' },
+                    { name: '플레인 요거트 스무디', tag: '스무디' },
+                    { name: '딸기 요거트 스무디', tag: '스무디' },
+                    { name: '블루베리 요거트 스무디', tag: '스무디' },
+                    { name: '자몽 에이드', tag: '에이드' },
+                    { name: '레몬 에이드', tag: '에이드' },
+                    { name: '청포도 에이드', tag: '에이드' },
+                    { name: '블루레몬 에이드', tag: '에이드' },
+                    { name: '패션후르츠 에이드', tag: '에이드' },
+                    { name: '유자 에이드', tag: '에이드' },
+                    { name: '자바칩 프라페', tag: '프라페' },
+                    { name: '카라멜 프라페', tag: '프라페' },
+                    { name: '요거트 프라페', tag: '프라페' },
+                    { name: '유자차', tag: '티' },
+                    { name: '자몽차', tag: '티' },
+                    { name: '레몬차', tag: '티' },
+                    { name: '페퍼민트 허브티', tag: '티' },
+                    { name: '캐모마일 허브티', tag: '티' }
+                ]
+            }
+        ];
+
+        // 4. 영구 연결 상수 및 전역 상태
+        const DEFAULT_GOOGLE_SHEET_URL = 'https://script.google.com/macros/s/AKfycbzBEeoGlgnIkRl3nvz6_6adpuoZc5RRG3g3WM_zX-nax6AkfDrkFpUj1JyK63jjZviN/exec';
+        const DEFAULT_WEBHOOK_URL = 'https://chat.googleapis.com/v1/spaces/DEFAULT_TEAM_SPACE/messages?key=jjiim_default&token=connected';
+        const STORAGE_KEY_GOOGLE_DB = 'jjiim_permanent_google_sheet_url';
+        const STORAGE_KEY_WEBHOOK = 'jjiim_permanent_webhook_url';
+        const STORAGE_KEY_GITHUB_CFG = 'jjiim_permanent_github_cfg_v1';
+        const GITHUB_DB_FILE_PATH = 'data/jjiim_db.json';
+
+        const state = {
+            currentUserId: 'm1',
+            activeTab: 'schedule',
+            weekRange: 4,
+            showMiniCalendar: false,
+            unavailableDates: {},
+            places: JSON.parse(JSON.stringify(DEFAULT_PLACES)),
+            selectedCafeId: 'starbucks',
+            selectedMenu: '',
+            selectedTemp: 'ICE',
+            selectedSize: 'Tall',
+            editingDrinkOrderId: null,
+            drinkOrders: [],
+            historyLogs: [],
+            scheduleConfirmed: false,
+            placeConfirmed: false,
+            drinkConfirmed: false,
+            googleSheetUrl: DEFAULT_GOOGLE_SHEET_URL,
+            webhookUrl: DEFAULT_WEBHOOK_URL
+        };
+
+        let githubConfig = { owner: '', repo: '', branch: 'main', token: '' };
+        let lastGithubEtag = '';
+        let lastGithubSha = '';
+        let pendingMutationCount = 0;
+        let mutationQueuePromise = Promise.resolve();
+        let pendingUploadedPlaceImage = '';
+        let lastLocalMutationAt = 0;
+        window.hasCompletedInitialSheetSync = false;
+
+        // ==========================================
+        // BASE64 & DATE GENERATION HELPERS (2026.11.27~)
+        // ==========================================
+        function utf8ToBase64(str) {
+            const bytes = new TextEncoder().encode(str);
+            let binary = '';
+            const chunkSize = 0x8000;
+            for (let i = 0; i < bytes.length; i += chunkSize) {
+                binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunkSize));
+            }
+            return btoa(binary);
+        }
+
+        function base64ToUtf8(b64) {
+            const clean = (b64 || '').replace(/\s/g, '');
+            const binary = atob(clean);
+            const bytes = new Uint8Array(binary.length);
+            for (let i = 0; i < binary.length; i++) {
+                bytes[i] = binary.charCodeAt(i);
+            }
+            return new TextDecoder().decode(bytes);
+        }
+
+        // Generate weekdays starting from 2026-11-27 (Fri) for `numWeeks`
+        function generateScheduleWeeks(numWeeks = 4) {
+            const dayNames = ['일', '월', '화', '수', '목', '금', '토'];
+            const start = new Date(2026, 10, 27); // 2026-11-27
+            const weeks = [];
+            let currentWeek = null;
+            let cursor = new Date(start);
+            let guard = 0;
+
+            while (weeks.length < numWeeks && guard < 120) {
+                guard++;
+                const dow = cursor.getDay();
+                if (dow >= 1 && dow <= 5) {
+                    const yyyy = cursor.getFullYear();
+                    const mm = cursor.getMonth() + 1;
+                    const dd = cursor.getDate();
+                    const dateStr = `${yyyy}-${String(mm).padStart(2, '0')}-${String(dd).padStart(2, '0')}`;
+                    const weekOfMonth = Math.ceil((dd + new Date(yyyy, mm - 1, 1).getDay()) / 7);
+                    const weekLabel = `${mm}월 ${weekOfMonth}주차`;
+
+                    if (!currentWeek || (dow === 1 && currentWeek.days.length > 0)) {
+                        if (currentWeek) weeks.push(currentWeek);
+                        if (weeks.length >= numWeeks) break;
+                        currentWeek = { label: weekLabel, days: [] };
+                    }
+                    currentWeek.days.push({
+                        dateStr,
+                        shortLabel: `${mm}/${dd}(${dayNames[dow]})`,
+                        dayName: dayNames[dow],
+                        weekLabel,
+                        isFriday: dow === 5
+                    });
+                }
+                cursor.setDate(cursor.getDate() + 1);
+            }
+            if (currentWeek && currentWeek.days.length > 0 && weeks.length < numWeeks) {
+                weeks.push(currentWeek);
+            }
+            return weeks;
+        }
+
+        function getAllScheduleDaysFlat() {
+            const weeks = generateScheduleWeeks(state.weekRange || 4);
+            const list = [];
+            weeks.forEach(w => w.days.forEach(d => list.push(d)));
+            return list;
+        }
+
+        // ==========================================
+        // TOAST & UI HELPERS
+        // ==========================================
+        function showToast(msg, type = 'info') {
+            const container = document.getElementById('toastContainer');
+            if (!container) return;
+            const colors = {
+                success: 'bg-gray-900 text-white border-emerald-500/60',
+                warning: 'bg-rose-600 text-white border-rose-400',
+                info: 'bg-gray-900 text-white border-gray-700'
+            };
+            const el = document.createElement('div');
+            el.className = `pointer-events-auto px-4 py-2.5 rounded-2xl border shadow-xl text-xs font-bold animate-confirm ${colors[type] || colors.info}`;
+            el.textContent = msg;
+            container.appendChild(el);
+            setTimeout(() => {
+                el.style.opacity = '0';
+                el.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => el.remove(), 260);
+            }, 2800);
+        }
+
+        function normalizeAppsScriptUrl(url) {
+            if (!url) return '';
+            return url.trim().replace(/^https:\/\/script\.google\.com\/a\/macros\/[^/]+\/s\//, 'https://script.google.com/macros/s/');
+        }
+
+        function isGithubConfigured() {
+            return !!(githubConfig && githubConfig.owner && githubConfig.repo && githubConfig.token);
+        }
+
+        function updateGithubHeaderUI() {
+            const btn = document.getElementById('githubDbHeaderBtn');
+            const dot = document.getElementById('githubDbStatusDot');
+            const txt = document.getElementById('githubDbHeaderText');
+            if (!btn || !dot || !txt) return;
+
+            if (isGithubConfigured()) {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white border border-emerald-500/70 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap';
+                dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+                txt.textContent = 'GitHub 실시간 연동중';
+            } else {
+                btn.className = 'flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-gray-900 hover:bg-gray-800 text-white border border-amber-400/70 text-xs font-bold transition-all active:scale-95 shadow-sm whitespace-nowrap';
+                dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
+                txt.textContent = 'GitHub DB 설정';
+            }
+        }
+
+        function updateGoogleDbHeaderUI() {
+            const txt = document.getElementById('googleDbHeaderText');
+            if (txt) {
+                txt.textContent = state.googleSheetUrl ? 'Google DB 연결됨' : 'Google DB 설정';
+            }
+        }
+
+        function updateWebhookStatusUI() {
+            const label = document.getElementById('webhookStatusLabel');
+            const dot = document.getElementById('webhookStatusDot');
+            const input = document.getElementById('webhookUrlInput');
+            if (input && document.activeElement !== input) {
+                input.value = state.webhookUrl || DEFAULT_WEBHOOK_URL;
+            }
+            if (label && dot) {
+                if (state.webhookUrl) {
+                    label.textContent = '웹훅 연결됨';
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-emerald-500';
+                } else {
+                    label.textContent = '웹훅 설정';
+                    dot.className = 'w-1.5 h-1.5 rounded-full bg-gray-400';
+                }
+            }
+        }
+
+        // ==========================================
+        // STATE PERSISTENCE & SHARE LINK
+        // ==========================================
+        function consumeUrlSyncConfigIfPresent() {
+            try {
+                const hash = window.location.hash || '';
+                if (!hash.includes('jjiim_sync=')) return false;
+                const match = hash.match(/jjiim_sync=([^&]+)/);
+                if (!match || !match[1]) return false;
+
+                const decodedJson = base64ToUtf8(decodeURIComponent(match[1]));
+                const cfg = JSON.parse(decodedJson);
+
+                if (cfg.gh && cfg.gh.owner && cfg.gh.repo && cfg.gh.token) {
+                    githubConfig = {
+                        owner: cfg.gh.owner.trim(),
+                        repo: cfg.gh.repo.trim(),
+                        branch: (cfg.gh.branch || 'main').trim(),
+                        token: cfg.gh.token.trim()
+                    };
+                    localStorage.setItem(STORAGE_KEY_GITHUB_CFG, JSON.stringify(githubConfig));
+                }
+                if (cfg.gs) {
+                    state.googleSheetUrl = normalizeAppsScriptUrl(cfg.gs);
+                    localStorage.setItem(STORAGE_KEY_GOOGLE_DB, state.googleSheetUrl);
+                }
+                if (cfg.wh) {
+                    state.webhookUrl = cfg.wh;
+                    localStorage.setItem(STORAGE_KEY_WEBHOOK, state.webhookUrl);
+                }
+                if (window.history && window.history.replaceState) {
+                    window.history.replaceState(null, document.title, window.location.pathname + window.location.search);
+                }
+                return true;
+            } catch (err) {
+                console.warn('Sync link parse warning:', err);
+                return false;
+            }
+        }
+
+        function copyTeamShareLink() {
+            if (!isGithubConfigured() && !state.googleSheetUrl) {
+                showToast('먼저 GitHub DB 설정을 완료해 주세요!', 'warning');
+                openGithubDbModal();
+                return;
+            }
+            const payload = {
+                gh: isGithubConfigured() ? githubConfig : null,
+                gs: state.googleSheetUrl || DEFAULT_GOOGLE_SHEET_URL,
+                wh: state.webhookUrl || DEFAULT_WEBHOOK_URL
+            };
+            const encoded = encodeURIComponent(utf8ToBase64(JSON.stringify(payload)));
+            const baseUrl = window.location.href.split('#')[0];
+            const shareUrl = `${baseUrl}#jjiim_sync=${encoded}`;
+
+            try {
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(shareUrl);
+                } else {
+                    const ta = document.createElement('textarea');
+                    ta.value = shareUrl;
+                    document.body.appendChild(ta);
+                    ta.select();
+                    document.execCommand('copy');
+                    document.body.removeChild(ta);
+                }
+                showToast('🔗 6명 팀원 실시간 동기화 링크가 복사되었습니다! 팀 채팅방에 공유하세요.', 'success');
+            } catch (e) {
+                showToast('링크 복사에 실패했습니다.', 'warning');
+            }
+        }
+
+        function loadState() {
+            const imported = consumeUrlSyncConfigIfPresent();
+            try {
+                const savedGh = localStorage.getItem(STORAGE_KEY_GITHUB_CFG);
+                if (savedGh) {
+                    const parsedGh = JSON.parse(savedGh);
+                    if (parsedGh && parsedGh.owner && parsedGh.repo && parsedGh.token) {
+                        githubConfig = {
+                            owner: parsedGh.owner,
+                            repo: parsedGh.repo,
+                            branch: parsedGh.branch || 'main',
+                            token: parsedGh.token
+                        };
+                    }
+                }
+                if (!githubConfig.owner && window.location.hostname.endsWith('.github.io')) {
+                    githubConfig.owner = window.location.hostname.replace('.github.io', '');
+                    const parts = window.location.pathname.split('/').filter(Boolean);
+                    if (parts.length > 0 && !parts[0].endsWith('.html')) {
+                        githubConfig.repo = parts[0];
+                    }
+                }
+
+                const savedUser = localStorage.getItem('jjiim_device_user_id');
+                if (savedUser && TEAM_MEMBERS.some(m => m.id === savedUser)) {
+                    state.currentUserId = savedUser;
+                }
+
+                const saved = localStorage.getItem('jjiim_team_app_v5');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    if (Array.isArray(parsed.places) && parsed.places.length > 0) state.places = parsed.places;
+                    if (Array.isArray(parsed.drinkOrders)) state.drinkOrders = parsed.drinkOrders;
+                    if (parsed.unavailableDates && typeof parsed.unavailableDates === 'object') state.unavailableDates = parsed.unavailableDates;
+                    if (Array.isArray(parsed.historyLogs)) state.historyLogs = parsed.historyLogs;
+                    if (typeof parsed.scheduleConfirmed === 'boolean') state.scheduleConfirmed = parsed.scheduleConfirmed;
+                    if (typeof parsed.placeConfirmed === 'boolean') state.placeConfirmed = parsed.placeConfirmed;
+                    if (typeof parsed.drinkConfirmed === 'boolean') state.drinkConfirmed = parsed.drinkConfirmed;
+                    if (typeof parsed.weekRange === 'number') state.weekRange = parsed.weekRange;
+                }
+
+                const savedSheetUrl = localStorage.getItem(STORAGE_KEY_GOOGLE_DB);
+                state.googleSheetUrl = (savedSheetUrl && savedSheetUrl.trim()) ? normalizeAppsScriptUrl(savedSheetUrl) : DEFAULT_GOOGLE_SHEET_URL;
+                localStorage.setItem(STORAGE_KEY_GOOGLE_DB, state.googleSheetUrl);
+
+                const savedWebhookUrl = localStorage.getItem(STORAGE_KEY_WEBHOOK);
+                state.webhookUrl = (savedWebhookUrl && savedWebhookUrl.trim()) ? savedWebhookUrl.trim() : DEFAULT_WEBHOOK_URL;
+                localStorage.setItem(STORAGE_KEY_WEBHOOK, state.webhookUrl);
+            } catch (e) {
+                console.warn('loadState warning:', e);
+            }
+
+            updateGithubHeaderUI();
+            updateGoogleDbHeaderUI();
+            updateWebhookStatusUI();
+            if (imported) {
+                setTimeout(() => showToast('✅ 팀원 공유링크로 실시간 DB가 자동 연결되었습니다!', 'success'), 350);
+            }
+        }
+
+        function saveLocalCacheOnly() {
+            try {
+                localStorage.setItem('jjiim_team_app_v5', JSON.stringify(state));
+                if (state.googleSheetUrl) localStorage.setItem(STORAGE_KEY_GOOGLE_DB, state.googleSheetUrl);
+                if (state.webhookUrl) localStorage.setItem(STORAGE_KEY_WEBHOOK, state.webhookUrl);
+            } catch (e) {
+                console.warn('saveLocalCacheOnly warning:', e);
+            }
+        }
+
+        function saveState(syncConfig = true) {
+            saveLocalCacheOnly();
+            if (!window.hasCompletedInitialSheetSync && lastLocalMutationAt === 0) return;
+            if (syncConfig) {
+                if (isGithubConfigured()) {
+                    enqueueGithubMutation((doc) => {
+                        doc.state = {
+                            scheduleConfirmed: state.scheduleConfirmed,
+                            placeConfirmed: state.placeConfirmed,
+                            drinkConfirmed: state.drinkConfirmed,
+                            weekRange: state.weekRange,
+                            webhookUrl: state.webhookUrl || DEFAULT_WEBHOOK_URL
+                        };
+                    }, 'Update JJIIM settings');
+                } else if (state.googleSheetUrl) {
+                    pushStateToGoogleSheet();
+                }
+            }
+        }
+
+        // ==========================================
+        // GITHUB REAL-TIME DB ENGINE
+        // ==========================================
+        function buildSnapshotFromCurrentState() {
+            return {
+                updatedAt: Date.now(),
+                state: {
+                    scheduleConfirmed: !!state.scheduleConfirmed,
+                    placeConfirmed: !!state.placeConfirmed,
+                    drinkConfirmed: !!state.drinkConfirmed,
+                    weekRange: Number(state.weekRange) || 4,
+                    webhookUrl: state.webhookUrl || DEFAULT_WEBHOOK_URL
+                },
+                unavailableDates: JSON.parse(JSON.stringify(state.unavailableDates || {})),
+                places: JSON.parse(JSON.stringify(state.places || DEFAULT_PLACES)),
+                drinkOrders: JSON.parse(JSON.stringify(state.drinkOrders || [])),
+                historyLogs: JSON.parse(JSON.stringify(state.historyLogs || []))
+            };
+        }
+
+        async function fetchGithubDbRaw(forceBypassEtag = false) {
+            const { owner, repo, branch, token } = githubConfig;
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${GITHUB_DB_FILE_PATH}?ref=${encodeURIComponent(branch || 'main')}`;
+            const headers = {
+                'Accept': 'application/vnd.github.v3+json',
+                'Authorization': `Bearer ${token}`
+            };
+            if (!forceBypassEtag && lastGithubEtag) {
+                headers['If-None-Match'] = lastGithubEtag;
+            }
+            const res = await fetch(apiUrl, { method: 'GET', headers, cache: 'no-store' });
+            if (res.status === 304) return { notModified: true };
+            if (res.status === 404) return { notFound: true };
+            if (!res.ok) throw new Error(`GitHub GET ${res.status}`);
+
+            const etag = res.headers.get('etag');
+            if (etag) lastGithubEtag = etag;
+
+            const meta = await res.json();
+            lastGithubSha = meta.sha || '';
+            let contentB64 = meta.content || '';
+
+            if (!contentB64 && meta.sha) {
+                const blobUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/git/blobs/${meta.sha}`;
+                const blobRes = await fetch(blobUrl, {
+                    headers: { 'Accept': 'application/vnd.github.v3+json', 'Authorization': `Bearer ${token}` },
+                    cache: 'no-store'
+                });
+                if (blobRes.ok) {
+                    const blobData = await blobRes.json();
+                    contentB64 = blobData.content || '';
+                }
+            }
+            return { doc: JSON.parse(base64ToUtf8(contentB64)), sha: meta.sha };
+        }
+
+        async function putGithubDbRaw(docObj, sha, message) {
+            const { owner, repo, branch, token } = githubConfig;
+            const apiUrl = `https://api.github.com/repos/${encodeURIComponent(owner)}/${encodeURIComponent(repo)}/contents/${GITHUB_DB_FILE_PATH}`;
+            const payload = {
+                message: message || 'Sync JJIIM DB',
+                content: utf8ToBase64(JSON.stringify(docObj, null, 2)),
+                branch: branch || 'main'
+            };
+            if (sha) payload.sha = sha;
+
+            const res = await fetch(apiUrl, {
+                method: 'PUT',
+                headers: {
+                    'Accept': 'application/vnd.github.v3+json',
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.status === 409 || res.status === 422) {
+                const err = new Error('SHA_CONFLICT');
+                err.isConflict = true;
+                throw err;
+            }
+            if (!res.ok) throw new Error(`GitHub PUT ${res.status}`);
+            const out = await res.json();
+            if (out && out.content && out.content.sha) lastGithubSha = out.content.sha;
+            lastGithubEtag = '';
+            return out;
+        }
+
+        function enqueueGithubMutation(mutatorFn, commitMsg = 'Sync JJIIM data') {
+            if (!isGithubConfigured()) return Promise.resolve(false);
+            pendingMutationCount++;
+            lastLocalMutationAt = Date.now();
+
+            const task = async () => {
+                let attempts = 0;
+                while (attempts < 4) {
+                    attempts++;
+                    try {
+                        const latest = await fetchGithubDbRaw(true);
+                        let doc = latest.notFound ? buildSnapshotFromCurrentState() : (latest.doc || buildSnapshotFromCurrentState());
+                        let sha = latest.notFound ? '' : (latest.sha || '');
+
+                        if (!doc.unavailableDates || typeof doc.unavailableDates !== 'object') doc.unavailableDates = {};
+                        if (!Array.isArray(doc.places)) doc.places = JSON.parse(JSON.stringify(DEFAULT_PLACES));
+                        if (!Array.isArray(doc.drinkOrders)) doc.drinkOrders = [];
+                        if (!Array.isArray(doc.historyLogs)) doc.historyLogs = [];
+                        if (!doc.state || typeof doc.state !== 'object') doc.state = {};
+
+                        mutatorFn(doc);
+                        doc.updatedAt = Date.now();
+
+                        await putGithubDbRaw(doc, sha, commitMsg);
+                        if (pendingMutationCount <= 1) {
+                            applyRemoteSheetData({ ok: true, isAuthoritativeGithub: true, ...doc });
+                        }
+                        window.hasCompletedInitialSheetSync = true;
+                        return true;
+                    } catch (err) {
+                        if (err.isConflict && attempts < 4) {
+                            await new Promise(r => setTimeout(r, 220 * attempts + Math.random() * 160));
+                            continue;
+                        }
+                        console.warn('GitHub mutation error:', err);
+                        return false;
+                    }
+                }
+                return false;
+            };
+
+            mutationQueuePromise = mutationQueuePromise.then(task, task).finally(() => {
+                pendingMutationCount = Math.max(0, pendingMutationCount - 1);
+                lastLocalMutationAt = Date.now();
+            });
+            return mutationQueuePromise;
+        }
+
+        async function syncFromGithubDb(showNotify = false) {
+            if (!isGithubConfigured() || pendingMutationCount > 0) return false;
+            try {
+                const res = await fetchGithubDbRaw(showNotify);
+                if (res.notModified) {
+                    window.hasCompletedInitialSheetSync = true;
+                    if (showNotify) showToast('✅ 이미 최신 팀원 현황이 반영되어 있습니다!', 'success');
+                    return true;
+                }
+                if (res.notFound) {
+                    const initDoc = buildSnapshotFromCurrentState();
+                    await putGithubDbRaw(initDoc, '', 'Initialize JJIIM DB');
+                    window.hasCompletedInitialSheetSync = true;
+                    if (showNotify) showToast('✅ GitHub 저장소에 실시간 DB(data/jjiim_db.json)를 생성했습니다!', 'success');
+                    return true;
+                }
+                if (res.doc && pendingMutationCount === 0) {
+                    applyRemoteSheetData({ ok: true, isAuthoritativeGithub: true, ...res.doc });
+                    window.hasCompletedInitialSheetSync = true;
+                    if (showNotify) showToast('✅ GitHub DB에서 팀원 전체 현황을 실시간 동기화했습니다!', 'success');
+                    return true;
+                }
+                return false;
+            } catch (err) {
+                if (showNotify) showToast('⚠️ GitHub DB 연동 확인 필요: Owner/Repo/Token 권한을 확인해 주세요.', 'warning');
+                return false;
+            }
+        }
+
+        // ==========================================
+        // GOOGLE SHEETS DB SYNC & JSONP FALLBACK
+        // ==========================================
+        function fetchGoogleSheetViaJsonp(url) {
+            return new Promise((resolve, reject) => {
+                const cbName = '__jjiim_gs_cb_' + Date.now() + '_' + Math.floor(Math.random() * 10000);
+                const script = document.createElement('script');
+                const timer = setTimeout(() => {
+                    cleanup();
+                    reject(new Error('JSONP timeout'));
+                }, 8000);
+
+                function cleanup() {
+                    clearTimeout(timer);
+                    delete window[cbName];
+                    if (script.parentNode) script.parentNode.removeChild(script);
+                }
+
+                window[cbName] = (data) => {
+                    cleanup();
+                    resolve(data);
+                };
+                script.onerror = () => {
+                    cleanup();
+                    reject(new Error('JSONP blocked'));
+                };
+                const sep = url.includes('?') ? '&' : '?';
+                script.src = `${url}${sep}callback=${cbName}&_t=${Date.now()}`;
+                document.body.appendChild(script);
+            });
+        }
+
+        async function pushStateToGoogleSheet() {
+            const targetUrl = normalizeAppsScriptUrl(state.googleSheetUrl);
+            if (!targetUrl) return;
+            try {
+                await fetch(targetUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({
+                        action: 'SAVE_STATE',
+                        state: {
+                            scheduleConfirmed: state.scheduleConfirmed,
+                            placeConfirmed: state.placeConfirmed,
+                            drinkConfirmed: state.drinkConfirmed,
+                            weekRange: state.weekRange,
+                            webhookUrl: state.webhookUrl || DEFAULT_WEBHOOK_URL
+                        }
+                    })
+                });
+            } catch (e) {}
+        }
+
+        async function syncFromGoogleSheet(showNotify = false) {
+            if (isGithubConfigured() && !showNotify) return false;
+            if (pendingMutationCount > 0) return false;
+            if (!showNotify && Date.now() - lastLocalMutationAt < 3500) return false;
+
+            const targetUrl = normalizeAppsScriptUrl(state.googleSheetUrl);
+            if (!targetUrl) return false;
+
+            try {
+                let data = null;
+                try {
+                    const res = await fetch(`${targetUrl}?_t=${Date.now()}`, { method: 'GET', redirect: 'follow', cache: 'no-store' });
+                    if (res.ok) data = await res.json();
+                } catch (fetchErr) {
+                    data = await fetchGoogleSheetViaJsonp(targetUrl);
+                }
+
+                if (data && data.ok) {
+                    applyRemoteSheetData(data);
+                    window.hasCompletedInitialSheetSync = true;
+                    if (showNotify) showToast('✅ Google Sheets DB와 실시간 동기화되었습니다!', 'success');
+                    return true;
+                }
+            } catch (e) {
+                if (showNotify) showToast('⚠️ Google 시트 응답 대기 또는 권한 확인이 필요합니다.', 'warning');
+            }
+            return false;
+        }
+
+        async function syncAllRemoteData(showNotify = false) {
+            if (isGithubConfigured()) return await syncFromGithubDb(showNotify);
+            return await syncFromGoogleSheet(showNotify);
+        }
+
+        async function syncAtomicActionToGoogleSheet(action, payload = {}) {
+            lastLocalMutationAt = Date.now();
+
+            if (isGithubConfigured()) {
+                return await enqueueGithubMutation((doc) => {
+                    doc.state = {
+                        scheduleConfirmed: state.scheduleConfirmed,
+                        placeConfirmed: state.placeConfirmed,
+                        drinkConfirmed: state.drinkConfirmed,
+                        weekRange: state.weekRange,
+                        webhookUrl: state.webhookUrl || DEFAULT_WEBHOOK_URL
+                    };
+                    if (action === 'TOGGLE_SCHEDULE') {
+                        if (!doc.unavailableDates[payload.dateStr]) doc.unavailableDates[payload.dateStr] = [];
+                        const arr = doc.unavailableDates[payload.dateStr];
+                        const idx = arr.indexOf(payload.memberId);
+                        if (payload.isUnavailable && idx === -1) arr.push(payload.memberId);
+                        if (!payload.isUnavailable && idx > -1) arr.splice(idx, 1);
+                    } else if (action === 'CLEAR_SCHEDULE') {
+                        doc.unavailableDates = {};
+                    } else if (action === 'UPSERT_PLACE' && payload.place) {
+                        const idx = doc.places.findIndex(p => p.id === payload.place.id);
+                        if (idx > -1) {
+                            doc.places[idx] = { ...payload.place, votes: doc.places[idx].votes || [] };
+                        } else {
+                            doc.places.push({ ...payload.place, votes: [] });
+                        }
+                    } else if (action === 'DELETE_PLACE') {
+                        doc.places = doc.places.filter(p => p.id !== payload.id);
+                    } else if (action === 'TOGGLE_PLACE_VOTE') {
+                        const p = doc.places.find(item => item.id === payload.placeId);
+                        if (p) {
+                            if (!Array.isArray(p.votes)) p.votes = [];
+                            const vi = p.votes.indexOf(payload.memberId);
+                            if (payload.voted && vi === -1) p.votes.push(payload.memberId);
+                            if (!payload.voted && vi > -1) p.votes.splice(vi, 1);
+                        }
+                    } else if (action === 'CLEAR_PLACE_VOTES') {
+                        doc.places.forEach(p => { p.votes = []; });
+                    } else if (action === 'UPSERT_DRINK' && payload.order) {
+                        const di = doc.drinkOrders.findIndex(o => o.id === payload.order.id);
+                        if (di > -1) doc.drinkOrders[di] = payload.order;
+                        else doc.drinkOrders.push(payload.order);
+                    } else if (action === 'DELETE_DRINK') {
+                        doc.drinkOrders = doc.drinkOrders.filter(o => o.id !== payload.id);
+                    } else if (action === 'CLEAR_DRINKS') {
+                        doc.drinkOrders = [];
+                    } else if (action === 'RESET_ALL_ACTIVE') {
+                        doc.unavailableDates = {};
+                        doc.drinkOrders = [];
+                        doc.places.forEach(p => { p.votes = []; });
+                    } else if (action === 'ADD_HISTORY' && payload.log) {
+                        doc.historyLogs.unshift(payload.log);
+                    } else if (action === 'DELETE_HISTORY') {
+                        doc.historyLogs = doc.historyLogs.filter(h => h.id !== payload.id);
+                    } else if (action === 'CLEAR_HISTORY') {
+                        doc.historyLogs = [];
+                    }
+                }, `JJIIM: ${action}`);
+            }
+
+            const targetUrl = normalizeAppsScriptUrl(state.googleSheetUrl);
+            if (!targetUrl) return false;
+
+            pendingMutationCount++;
+            try {
+                const bodyStr = JSON.stringify({ action, ...payload });
+                try {
+                    const res = await fetch(targetUrl, {
+                        method: 'POST',
+                        redirect: 'follow',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: bodyStr
+                    });
+                    if (res && res.ok) {
+                        const data = await res.json();
+                        if (data && data.ok && pendingMutationCount <= 1) applyRemoteSheetData(data);
+                        return true;
+                    }
+                } catch (err) {
+                    await fetch(targetUrl, {
+                        method: 'POST',
+                        mode: 'no-cors',
+                        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                        body: bodyStr
+                    });
+                }
+                return true;
+            } catch (e) {
+                return false;
+            } finally {
+                pendingMutationCount = Math.max(0, pendingMutationCount - 1);
+                lastLocalMutationAt = Date.now();
+            }
+        }
+
+        function applyRemoteSheetData(data) {
+            if (pendingMutationCount > 0) return;
+            const isAuth = !!data.isAuthoritativeGithub || data.version >= 4;
+
+            if (data.state) {
+                if (typeof data.state.scheduleConfirmed === 'boolean') state.scheduleConfirmed = data.state.scheduleConfirmed;
+                if (typeof data.state.placeConfirmed === 'boolean') state.placeConfirmed = data.state.placeConfirmed;
+                if (typeof data.state.drinkConfirmed === 'boolean') state.drinkConfirmed = data.state.drinkConfirmed;
+                if (typeof data.state.weekRange === 'number') state.weekRange = data.state.weekRange;
+
+                const permWebhook = localStorage.getItem(STORAGE_KEY_WEBHOOK);
+                if (permWebhook) {
+                    state.webhookUrl = permWebhook;
+                } else if (data.state.webhookUrl) {
+                    state.webhookUrl = data.state.webhookUrl;
+                }
+            }
+
+            if (data.unavailableDates && typeof data.unavailableDates === 'object') {
+                if (isAuth || Object.keys(data.unavailableDates).length > 0 || window.hasCompletedInitialSheetSync) {
+                    state.unavailableDates = data.unavailableDates;
+                }
+            }
+            if (Array.isArray(data.places) && (isAuth || data.places.length > 0)) {
+                state.places = data.places;
+            }
+            if (Array.isArray(data.drinkOrders) && (isAuth || data.drinkOrders.length > 0 || window.hasCompletedInitialSheetSync)) {
+                state.drinkOrders = data.drinkOrders.sort((a, b) => (a.createdAt || 0) - (b.createdAt || 0));
+            }
+            if (Array.isArray(data.historyLogs) && (isAuth || data.historyLogs.length > 0 || window.hasCompletedInitialSheetSync)) {
+                state.historyLogs = data.historyLogs;
+            }
+
+            saveLocalCacheOnly();
+            renderAll();
+        }
+
+        // ==========================================
+        // MODALS: GITHUB DB & GOOGLE SHEETS DB
+        // ==========================================
+        function openGithubDbModal() {
+            document.getElementById('ghOwnerInput').value = githubConfig.owner || '';
+            document.getElementById('ghRepoInput').value = githubConfig.repo || '';
+            document.getElementById('ghBranchInput').value = githubConfig.branch || 'main';
+            document.getElementById('ghTokenInput').value = githubConfig.token || '';
+            document.getElementById('githubDbTestResult').classList.add('hidden');
+            document.getElementById('githubDbModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeGithubDbModal() {
+            document.getElementById('githubDbModal').classList.add('hidden');
+        }
+
+        async function testGithubDbConnection() {
+            const owner = document.getElementById('ghOwnerInput').value.trim();
+            const repo = document.getElementById('ghRepoInput').value.trim();
+            const branch = document.getElementById('ghBranchInput').value.trim() || 'main';
+            const token = document.getElementById('ghTokenInput').value.trim();
+            const box = document.getElementById('githubDbTestResult');
+
+            if (!owner || !repo || !token) {
+                showToast('Owner, Repo, Token을 모두 입력해 주세요.', 'warning');
+                return;
+            }
+            githubConfig = { owner, repo, branch, token };
+            lastGithubEtag = '';
+            box.classList.remove('hidden');
+            box.className = 'p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700';
+            box.textContent = '⏳ GitHub 저장소 연결 및 DB 파일 확인 중...';
+
+            const t0 = performance.now();
+            const ok = await syncFromGithubDb(false);
+            const ms = Math.round(performance.now() - t0);
+            if (ok) {
+                localStorage.setItem(STORAGE_KEY_GITHUB_CFG, JSON.stringify(githubConfig));
+                updateGithubHeaderUI();
+                box.className = 'p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900';
+                box.innerHTML = `<p class="font-extrabold text-emerald-700">✅ GitHub 실시간 DB 연동 성공! (${ms}ms)</p><p class="mt-0.5">${owner}/${repo} (${branch}) → ${GITHUB_DB_FILE_PATH}</p>`;
+                showToast('✅ GitHub 실시간 영구 DB 연동 완료!', 'success');
+            } else {
+                box.className = 'p-3 rounded-2xl bg-rose-50 border border-rose-200 text-[11px] text-rose-800';
+                box.innerHTML = `<p class="font-extrabold">❌ 연동 실패</p><p class="mt-0.5">저장소 이름과 토큰의 Contents: Read and write 권한을 확인해 주세요.</p>`;
+            }
+        }
+
+        async function saveGithubDbConfig() {
+            const owner = document.getElementById('ghOwnerInput').value.trim();
+            const repo = document.getElementById('ghRepoInput').value.trim();
+            const branch = document.getElementById('ghBranchInput').value.trim() || 'main';
+            const token = document.getElementById('ghTokenInput').value.trim();
+            if (!owner || !repo || !token) {
+                showToast('Owner, Repo, Token을 모두 입력해 주세요.', 'warning');
+                return;
+            }
+            githubConfig = { owner, repo, branch, token };
+            lastGithubEtag = '';
+            localStorage.setItem(STORAGE_KEY_GITHUB_CFG, JSON.stringify(githubConfig));
+            updateGithubHeaderUI();
+            const ok = await syncFromGithubDb(true);
+            if (ok) closeGithubDbModal();
+        }
+
+        function disconnectGithubDb() {
+            githubConfig = { owner: '', repo: '', branch: 'main', token: '' };
+            lastGithubEtag = '';
+            localStorage.removeItem(STORAGE_KEY_GITHUB_CFG);
+            updateGithubHeaderUI();
+            closeGithubDbModal();
+            showToast('GitHub DB 연동이 해제되었습니다.', 'info');
+        }
+
+        function openGoogleSheetModal() {
+            document.getElementById('googleSheetUrlInput').value = state.googleSheetUrl || DEFAULT_GOOGLE_SHEET_URL;
+            document.getElementById('googleSheetTestResult').classList.add('hidden');
+            document.getElementById('googleSheetModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closeGoogleSheetModal() {
+            document.getElementById('googleSheetModal').classList.add('hidden');
+        }
+
+        function saveGoogleSheetUrl() {
+            const raw = document.getElementById('googleSheetUrlInput').value.trim();
+            state.googleSheetUrl = raw ? normalizeAppsScriptUrl(raw) : DEFAULT_GOOGLE_SHEET_URL;
+            localStorage.setItem(STORAGE_KEY_GOOGLE_DB, state.googleSheetUrl);
+            updateGoogleDbHeaderUI();
+            saveLocalCacheOnly();
+            syncFromGoogleSheet(true);
+            closeGoogleSheetModal();
+            showToast('Google Sheets DB URL이 영구 저장되었습니다.', 'success');
+        }
+
+        async function testGoogleSheetConnection() {
+            const raw = document.getElementById('googleSheetUrlInput').value.trim();
+            const url = normalizeAppsScriptUrl(raw || state.googleSheetUrl);
+            const box = document.getElementById('googleSheetTestResult');
+            box.classList.remove('hidden');
+            box.className = 'p-3 rounded-2xl bg-slate-50 border border-slate-200 text-[11px] text-slate-700';
+            box.textContent = '⏳ Google Sheets DB 응답 테스트 중...';
+
+            const t0 = performance.now();
+            state.googleSheetUrl = url;
+            const ok = await syncFromGoogleSheet(false);
+            const ms = Math.round(performance.now() - t0);
+
+            if (ok) {
+                localStorage.setItem(STORAGE_KEY_GOOGLE_DB, url);
+                box.className = 'p-3 rounded-2xl bg-emerald-50 border border-emerald-200 text-[11px] text-emerald-900';
+                box.innerHTML = `<p class="font-extrabold text-emerald-700">✅ Google Sheets 연동 정상 (${ms}ms)</p>`;
+            } else {
+                box.className = 'p-3 rounded-2xl bg-amber-50 border border-amber-200 text-[11px] text-amber-900';
+                box.innerHTML = `<p class="font-extrabold">⚠️ 사내 도메인 권한 확인 필요</p><p class="mt-0.5">Apps Script 배포 권한을 [모든 사용자]로 설정하거나 상단 [GitHub DB 설정]을 사용하시면 차단 없이 즉시 연동됩니다.</p>`;
+            }
+        }
+
+        // ==========================================
+        // USER SELECTION & TABS & TOP SUMMARIES
+        // ==========================================
+        function renderUserSelect() {
+            const select = document.getElementById('currentUserSelect');
+            if (!select) return;
+            select.innerHTML = TEAM_MEMBERS.map(m =>
+                `<option value="${m.id}" ${m.id === state.currentUserId ? 'selected' : ''}>${m.name} ${m.role}</option>`
+            ).join('');
+        }
+
+        function changeCurrentUser(memberId) {
+            if (!TEAM_MEMBERS.some(m => m.id === memberId)) return;
+            state.currentUserId = memberId;
+            localStorage.setItem('jjiim_device_user_id', memberId);
+            const member = TEAM_MEMBERS.find(m => m.id === memberId);
+            renderUserSelect();
+            renderScheduleTables();
+            renderPlaces();
+            renderDrinkOrderList();
+            showToast(`접속자가 '${member.name} ${member.role}'(으)로 변경되었습니다.`, 'info');
+        }
+
+        function checkFirstVisitMemberSelect() {
+            const saved = localStorage.getItem('jjiim_device_user_id');
+            if (saved && TEAM_MEMBERS.some(m => m.id === saved)) return;
+            const modal = document.getElementById('firstVisitModal');
+            const grid = document.getElementById('firstVisitMemberGrid');
+            if (!modal || !grid) return;
+
+            grid.innerHTML = TEAM_MEMBERS.map(m => `
+                <button type="button" onclick="selectFirstVisitMember('${m.id}')" class="p-3.5 rounded-2xl border border-gray-200 hover:border-brand-500 hover:bg-brand-50/60 transition-all text-left flex items-center gap-2.5 group">
+                    <span class="w-9 h-9 rounded-xl ${m.color} font-extrabold text-sm flex items-center justify-center shrink-0">${m.name.charAt(0)}</span>
+                    <div>
+                        <p class="text-sm font-extrabold text-gray-900 group-hover:text-brand-700">${m.name}</p>
+                        <p class="text-[11px] font-semibold text-gray-400">${m.role}</p>
+                    </div>
+                </button>
+            `).join('');
+            modal.classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function selectFirstVisitMember(memberId) {
+            document.getElementById('firstVisitModal').classList.add('hidden');
+            changeCurrentUser(memberId);
+        }
+
+        function switchTab(tabName) {
+            state.activeTab = tabName;
+            ['schedule', 'place', 'drink', 'history'].forEach(t => {
+                const panel = document.getElementById(`tabPanel-${t}`);
+                const btn = document.getElementById(`tabBtn-${t}`);
+                if (panel) panel.classList.toggle('hidden', t !== tabName);
+                if (btn) {
+                    if (t === tabName) {
+                        btn.className = 'flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-extrabold bg-white text-brand-600 shadow-sm transition-all';
+                    } else {
+                        btn.className = 'flex items-center justify-center gap-1.5 py-2.5 px-3 rounded-xl text-xs sm:text-sm font-bold text-gray-600 hover:text-gray-900 transition-all';
+                    }
+                }
+            });
+            updateTopSummaries();
+            lucide.createIcons();
+        }
+
+        // Dynamic Dark/White Summary Card Styling + Purple Attendance Text (#4f46e5 / brand-600 tone)
+        function updateTopSummaries() {
+            const active = state.activeTab;
+
+            // 1. Card Theme Toggle (Only active tab's summary card gets dark gradient + rollover motion; others white)
+            const cardConfigs = [
+                { id: 'summaryCardSchedule', tab: 'schedule', ring: 'summary-ring-schedule', titleId: 'schedSummaryTitle', iconId: 'schedSummaryIcon', iconLight: 'text-brand-600', iconDark: 'text-brand-400' },
+                { id: 'summaryCardPlace', tab: 'place', ring: 'summary-ring-place', titleId: 'placeSummaryTitle', iconId: 'placeSummaryIcon', iconLight: 'text-emerald-600', iconDark: 'text-emerald-400' },
+                { id: 'summaryCardDrink', tab: 'drink', ring: 'summary-ring-drink', titleId: 'drinkSummaryTitle', iconId: 'drinkSummaryIcon', iconLight: 'text-amber-500', iconDark: 'text-amber-400' }
+            ];
+
+            cardConfigs.forEach(cfg => {
+                const card = document.getElementById(cfg.id);
+                const title = document.getElementById(cfg.titleId);
+                const icon = document.getElementById(cfg.iconId);
+                const isDark = (active === cfg.tab);
+                if (!card) return;
+
+                if (isDark) {
+                    card.className = `summary-card-base summary-tab-active ${cfg.ring} cursor-pointer rounded-3xl p-4 sm:p-5 border border-slate-700 bg-gradient-to-br from-gray-900 to-slate-800 text-white`;
+                    if (title) title.className = 'text-xs sm:text-sm font-extrabold text-white';
+                    if (icon) icon.setAttribute('class', `w-4 h-4 ${cfg.iconDark}`);
+                } else {
+                    card.className = 'summary-card-base cursor-pointer rounded-3xl p-4 sm:p-5 border border-gray-200/80 bg-white text-gray-900 shadow-sm';
+                    if (title) title.className = 'text-xs sm:text-sm font-extrabold text-gray-800';
+                    if (icon) icon.setAttribute('class', `w-4 h-4 ${cfg.iconLight}`);
+                }
+            });
+
+            // 2. Schedule TOP 3 Calculation
+            const isSchedDark = (active === 'schedule');
+            const allDays = getAllScheduleDaysFlat();
+            const totalMembers = TEAM_MEMBERS.length;
+            const rankedDays = allDays.map((d, idx) => {
+                const unavail = (state.unavailableDates[d.dateStr] || []).length;
+                return { ...d, available: totalMembers - unavail, orderIdx: idx };
+            }).sort((a, b) => (b.available - a.available) || (a.orderIdx - b.orderIdx)).slice(0, 3);
+
+            const schedListEl = document.getElementById('topScheduleList');
+            if (schedListEl) {
+                const rankBadgeColors = [
+                    'bg-brand-600 text-white',
+                    isSchedDark ? 'bg-slate-700 text-slate-200' : 'bg-gray-200 text-gray-700',
+                    isSchedDark ? 'bg-amber-900/60 text-amber-300' : 'bg-amber-100 text-amber-800'
+                ];
+                schedListEl.innerHTML = rankedDays.map((d, i) => `
+                    <div class="flex items-center justify-between">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ${rankBadgeColors[i]}">${i + 1}</span>
+                            <span class="font-extrabold truncate ${isSchedDark ? 'text-white' : 'text-gray-900'}">${d.shortLabel}</span>
+                            <span class="text-[11px] truncate ${isSchedDark ? 'text-slate-400' : 'text-gray-400'}">(${d.weekLabel})</span>
+                        </div>
+                        <span class="font-extrabold whitespace-nowrap text-brand-600 ${isSchedDark ? '!text-[#818cf8]' : 'text-brand-600'}">${d.available}/${totalMembers}명</span>
+                    </div>
+                `).join('');
+            }
+
+            const confirmSchedBtn = document.getElementById('confirmScheduleBtn');
+            if (confirmSchedBtn) {
+                confirmSchedBtn.innerHTML = state.scheduleConfirmed
+                    ? '<i data-lucide="check-circle-2" class="w-3 h-3"></i><span>확정됨</span>'
+                    : '<i data-lucide="sparkles" class="w-3 h-3"></i><span>확정</span>';
+            }
+
+            // 3. Places TOP 3 Calculation
+            const isPlaceDark = (active === 'place');
+            const totalVotes = state.places.reduce((acc, p) => acc + ((p.votes || []).length), 0);
+            const totalVotesBadge = document.getElementById('totalPlaceVotesBadge');
+            if (totalVotesBadge) {
+                totalVotesBadge.textContent = `총 ${totalVotes}표`;
+                totalVotesBadge.className = isPlaceDark
+                    ? 'px-2 py-0.5 rounded-full bg-slate-700 text-slate-200 text-[11px] font-bold'
+                    : 'px-2 py-0.5 rounded-full bg-gray-100 text-gray-600 text-[11px] font-bold';
+            }
+
+            const rankedPlaces = [...state.places]
+                .sort((a, b) => ((b.votes || []).length) - ((a.votes || []).length))
+                .slice(0, 3);
+
+            const placesListEl = document.getElementById('topPlacesList');
+            if (placesListEl) {
+                const rankColors = [
+                    'bg-emerald-500 text-white',
+                    isPlaceDark ? 'bg-slate-700 text-slate-200' : 'bg-gray-200 text-gray-700',
+                    isPlaceDark ? 'bg-amber-900/60 text-amber-300' : 'bg-amber-100 text-amber-800'
+                ];
+                placesListEl.innerHTML = rankedPlaces.map((p, i) => `
+                    <div class="flex items-center justify-between gap-2">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="w-5 h-5 rounded-full text-[11px] font-extrabold flex items-center justify-center shrink-0 ${rankColors[i]}">${i + 1}</span>
+                            <span class="font-bold truncate ${isPlaceDark ? 'text-white' : 'text-gray-800'}">${p.name}</span>
+                        </div>
+                        <span class="font-extrabold whitespace-nowrap ${isPlaceDark ? 'text-emerald-400' : 'text-emerald-600'}">${(p.votes || []).length}표</span>
+                    </div>
+                `).join('');
+            }
+
+            const confirmPlaceBtn = document.getElementById('confirmPlaceBtn');
+            if (confirmPlaceBtn) {
+                confirmPlaceBtn.innerHTML = state.placeConfirmed
+                    ? '<i data-lucide="check-circle-2" class="w-3 h-3"></i><span>확정됨</span>'
+                    : '<i data-lucide="sparkles" class="w-3 h-3"></i><span>확정</span>';
+            }
+
+            // 4. Drink Summary Calculation
+            const isDrinkDark = (active === 'drink');
+            const countEl = document.getElementById('summaryDrinkCount');
+            const unitEl = document.getElementById('summaryDrinkUnit');
+            const subEl = document.getElementById('summaryDrinkSub');
+            const arrowEl = document.getElementById('drinkSummaryArrow');
+
+            if (countEl) {
+                countEl.textContent = state.drinkOrders.length;
+                countEl.className = `text-3xl font-black ${isDrinkDark ? 'text-white' : 'text-gray-900'}`;
+            }
+            if (unitEl) unitEl.className = `text-xs font-bold ${isDrinkDark ? 'text-slate-300' : 'text-gray-500'}`;
+            if (arrowEl) {
+                arrowEl.className = isDrinkDark
+                    ? 'w-8 h-8 rounded-xl bg-slate-700/80 text-amber-300 flex items-center justify-center'
+                    : 'w-8 h-8 rounded-xl bg-gray-100 text-gray-600 flex items-center justify-center';
+            }
+            if (subEl) {
+                if (state.drinkOrders.length === 0) {
+                    subEl.textContent = '아직 주문된 음료가 없습니다';
+                } else {
+                    const byCafe = {};
+                    state.drinkOrders.forEach(o => {
+                        const c = CAFES.find(cf => cf.id === o.cafeId);
+                        const cname = c ? c.name : o.cafeId;
+                        byCafe[cname] = (byCafe[cname] || 0) + 1;
+                    });
+                    subEl.textContent = Object.entries(byCafe).map(([k, v]) => `${k} ${v}잔`).join(' · ');
+                }
+                subEl.className = `text-xs mt-1 truncate max-w-[230px] ${isDrinkDark ? 'text-slate-400' : 'text-gray-400'}`;
+            }
+
+            const confirmDrinkBtn = document.getElementById('confirmDrinkBtn');
+            if (confirmDrinkBtn) {
+                confirmDrinkBtn.innerHTML = state.drinkConfirmed
+                    ? '<i data-lucide="check-circle-2" class="w-3 h-3"></i><span>확정됨</span>'
+                    : '<i data-lucide="sparkles" class="w-3 h-3"></i><span>확정</span>';
+            }
+        }
+
+        // ==========================================
+        // TAB 1: SCHEDULE RENDERING & ACTIONS
+        // ==========================================
+        function updateWeekRangeUI() {
+            [2, 4, 6].forEach(w => {
+                const btn = document.getElementById(`weekRangeBtn-${w}`);
+                if (!btn) return;
+                btn.className = (state.weekRange === w)
+                    ? 'px-2.5 py-1 rounded-lg text-xs font-extrabold bg-white text-brand-600 shadow-sm'
+                    : 'px-2.5 py-1 rounded-lg text-xs font-bold text-gray-500 hover:text-gray-800';
+            });
+        }
+
+        function setWeekRange(weeks) {
+            state.weekRange = weeks;
+            updateWeekRangeUI();
+            renderScheduleTables();
+            if (state.showMiniCalendar) renderMiniCalendar();
+            updateTopSummaries();
+            saveState(true);
+        }
+
+        function toggleMiniCalendar() {
+            state.showMiniCalendar = !state.showMiniCalendar;
+            const box = document.getElementById('miniCalendarBox');
+            if (box) {
+                box.classList.toggle('hidden', !state.showMiniCalendar);
+                if (state.showMiniCalendar) renderMiniCalendar();
+            }
+        }
+
+        function renderMiniCalendar() {
+            const box = document.getElementById('miniCalendarBox');
+            if (!box) return;
+            const days = getAllScheduleDaysFlat();
+            const total = TEAM_MEMBERS.length;
+            box.innerHTML = `
+                <div class="flex items-center justify-between mb-2.5">
+                    <span class="text-xs font-extrabold text-gray-800">전체 후보일 참석 가능 인원 요약</span>
+                    <span class="text-[11px] text-gray-500">초록색: 전원 참석 가능</span>
+                </div>
+                <div class="grid grid-cols-2 sm:grid-cols-5 gap-2">
+                    ${days.map(d => {
+                        const avail = total - (state.unavailableDates[d.dateStr] || []).length;
+                        const allOk = avail === total;
+                        return `
+                            <div class="p-2.5 rounded-xl border text-xs flex items-center justify-between ${allOk ? 'bg-emerald-50 border-emerald-200 text-emerald-900' : 'bg-white border-gray-200 text-gray-700'}">
+                                <span class="font-bold">${d.shortLabel}</span>
+                                <span class="font-extrabold ${allOk ? 'text-emerald-600' : 'text-brand-600'}">${avail}/${total}명</span>
+                            </div>
+                        `;
+                    }).join('')}
+                </div>
+            `;
+        }
+
+        function renderScheduleTables() {
+            const container = document.getElementById('scheduleTablesContainer');
+            if (!container) return;
+            const weeks = generateScheduleWeeks(state.weekRange || 4);
+            const total = TEAM_MEMBERS.length;
+
+            container.innerHTML = weeks.map(week => `
+                <div class="rounded-2xl border border-gray-200/80 overflow-hidden">
+                    <div class="bg-gray-50 px-4 py-2.5 border-b border-gray-200/70 flex items-center justify-between">
+                        <span class="text-xs font-extrabold text-gray-800">📅 ${week.label}</span>
+                        <span class="text-[11px] text-gray-400">클릭 시 불참 토글</span>
+                    </div>
+                    <div class="overflow-x-auto">
+                        <table class="w-full text-xs border-collapse">
+                            <thead>
+                                <tr class="bg-white border-b border-gray-100">
+                                    <th class="py-2.5 px-3 text-left font-extrabold text-gray-600 w-36 whitespace-nowrap">팀원</th>
+                                    ${week.days.map(d => {
+                                        const avail = total - (state.unavailableDates[d.dateStr] || []).length;
+                                        const isFull = avail === total;
+                                        return `
+                                            <th class="py-2.5 px-2 text-center font-extrabold whitespace-nowrap ${d.isFriday ? 'text-brand-700 bg-brand-50/30' : 'text-gray-700'}">
+                                                <div>${d.shortLabel}</div>
+                                                <div class="mt-0.5 text-[10px] font-extrabold ${isFull ? 'text-emerald-600' : 'text-gray-400'}">${avail}/${total}명 가능</div>
+                                            </th>
+                                        `;
+                                    }).join('')}
+                                </tr>
+                            </thead>
+                            <tbody class="divide-y divide-gray-100">
+                                ${TEAM_MEMBERS.map(m => {
+                                    const isMe = m.id === state.currentUserId;
+                                    return `
+                                        <tr class="${isMe ? 'bg-brand-50/35' : 'bg-white hover:bg-gray-50/60'}">
+                                            <td class="py-2.5 px-3 whitespace-nowrap">
+                                                <div class="flex items-center gap-2">
+                                                    <span class="w-6 h-6 rounded-lg ${m.color} font-extrabold text-[11px] flex items-center justify-center">${m.name.charAt(0)}</span>
+                                                    <span class="font-extrabold text-gray-900">${m.name}</span>
+                                                    <span class="text-[11px] text-gray-400">${m.role}</span>
+                                                </div>
+                                            </td>
+                                            ${week.days.map(d => {
+                                                const isUnavail = (state.unavailableDates[d.dateStr] || []).includes(m.id);
+                                                return `
+                                                    <td class="p-1.5 text-center">
+                                                        <button type="button" onclick="toggleUnavailableDate('${d.dateStr}', '${m.id}')" class="w-full py-2 px-2 rounded-xl font-extrabold text-[11px] transition-all active:scale-95 ${
+                                                            isUnavail
+                                                                ? 'bg-rose-50 text-rose-600 border border-rose-200'
+                                                                : 'bg-emerald-50/60 hover:bg-emerald-100/70 text-emerald-700 border border-emerald-200/60'
+                                                        }">
+                                                            ${isUnavail ? '✕ 불참' : '○ 가능'}
+                                                        </button>
+                                                    </td>
+                                                `;
+                                            }).join('')}
+                                        </tr>
+                                    `;
+                                }).join('')}
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function toggleUnavailableDate(dateStr, memberId) {
+            if (state.scheduleConfirmed) {
+                showToast('이미 회식일정이 확정되었습니다. 확정 해제 후 수정할 수 있습니다.', 'warning');
+                return;
+            }
+            if (!state.unavailableDates[dateStr]) state.unavailableDates[dateStr] = [];
+            const arr = state.unavailableDates[dateStr];
+            const idx = arr.indexOf(memberId);
+            let isUnavailable = false;
+            if (idx > -1) {
+                arr.splice(idx, 1);
+                isUnavailable = false;
+            } else {
+                arr.push(memberId);
+                isUnavailable = true;
+            }
+
+            saveLocalCacheOnly();
+            renderScheduleTables();
+            if (state.showMiniCalendar) renderMiniCalendar();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('TOGGLE_SCHEDULE', { dateStr, memberId, isUnavailable });
+        }
+
+        function clearAllScheduleChecks() {
+            if (state.scheduleConfirmed) {
+                showToast('회식일정 확정을 먼저 해제해 주세요.', 'warning');
+                return;
+            }
+            state.unavailableDates = {};
+            saveLocalCacheOnly();
+            renderScheduleTables();
+            if (state.showMiniCalendar) renderMiniCalendar();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('CLEAR_SCHEDULE', {});
+            showToast('전체 불참 체크 내역이 초기화되었습니다.', 'info');
+        }
+
+        // ==========================================
+        // TAB 2: PLACES & IMAGE PERMANENT UPLOAD
+        // ==========================================
+        function renderPlaces() {
+            const grid = document.getElementById('placesGrid');
+            if (!grid) return;
+
+            grid.innerHTML = state.places.map(p => {
+                const votes = p.votes || [];
+                const hasVoted = votes.includes(state.currentUserId);
+                const voterNames = votes.map(vid => {
+                    const m = TEAM_MEMBERS.find(tm => tm.id === vid);
+                    return m ? m.name : '';
+                }).filter(Boolean);
+
+                return `
+                    <div class="rounded-3xl border ${hasVoted ? 'border-emerald-400 ring-2 ring-emerald-500/20' : 'border-gray-200/80'} bg-white overflow-hidden shadow-sm flex flex-col justify-between transition-all hover:shadow-md">
+                        <div>
+                            <div class="relative h-44 bg-gray-100 overflow-hidden">
+                                <img src="${p.image}" alt="${p.name}" onerror="this.src='https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=800&q=80'" class="w-full h-full object-cover">
+                                <div class="absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 backdrop-blur-sm text-white text-[11px] font-extrabold">
+                                    득표 ${votes.length}표
+                                </div>
+                                <div class="absolute top-3 right-3 flex items-center gap-1">
+                                    <button type="button" onclick="openPlaceModal('${p.id}')" class="p-1.5 rounded-full bg-white/90 hover:bg-white text-gray-700 shadow-sm" title="수정">
+                                        <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                    <button type="button" onclick="deletePlace('${p.id}')" class="p-1.5 rounded-full bg-white/90 hover:bg-white text-rose-600 shadow-sm" title="삭제">
+                                        <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="p-4 space-y-2.5">
+                                <div>
+                                    <h4 class="text-base font-extrabold text-gray-900">${p.name}</h4>
+                                    <p class="text-xs font-semibold text-brand-600 mt-0.5">${p.category || '회식 추천 맛집'}</p>
+                                </div>
+
+                                <div class="space-y-1 text-xs text-gray-600 bg-gray-50 p-3 rounded-2xl border border-gray-100">
+                                    <p class="flex items-center gap-1.5"><span class="font-bold text-gray-800">📍 위치:</span> <span class="truncate">${p.mapInfo || '위치 정보 참조'}</span></p>
+                                    <p class="flex items-center gap-1.5"><span class="font-bold text-gray-800">🚪 룸/좌석:</span> <span>${p.hasRoom || '단체석 가능'}</span></p>
+                                    <p class="flex items-center gap-1.5"><span class="font-bold text-gray-800">🍷 콜키지:</span> <span>${p.corkage || '매장 문의'}</span></p>
+                                </div>
+
+                                <div class="min-h-[24px] flex flex-wrap gap-1">
+                                    ${voterNames.length > 0
+                                        ? voterNames.map(n => `<span class="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-bold">${n}</span>`).join('')
+                                        : '<span class="text-[11px] text-gray-400">아직 투표한 팀원이 없습니다</span>'
+                                    }
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="px-4 pb-4 pt-1 flex items-center gap-2">
+                            <a href="https://map.naver.com/p/search/${encodeURIComponent(p.name)}" target="_blank" rel="noopener" class="px-3 py-2.5 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-700 text-xs font-extrabold whitespace-nowrap">지도보기</a>
+                            <button type="button" onclick="togglePlaceVote('${p.id}')" class="flex-1 py-2.5 px-4 rounded-xl text-xs font-extrabold transition-all active:scale-95 ${
+                                hasVoted
+                                    ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-md shadow-emerald-600/20'
+                                    : 'bg-brand-50 hover:bg-brand-100 text-brand-700 border border-brand-200'
+                            }">
+                                ${hasVoted ? '✓ 투표 완료 (취소하려면 클릭)' : '이 장소 투표하기'}
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+            lucide.createIcons();
+        }
+
+        function togglePlaceVote(placeId) {
+            if (state.placeConfirmed) {
+                showToast('이미 회식장소가 확정되었습니다.', 'warning');
+                return;
+            }
+            const place = state.places.find(p => p.id === placeId);
+            if (!place) return;
+            if (!Array.isArray(place.votes)) place.votes = [];
+
+            const idx = place.votes.indexOf(state.currentUserId);
+            let voted = false;
+            if (idx > -1) {
+                place.votes.splice(idx, 1);
+                voted = false;
+            } else {
+                place.votes.push(state.currentUserId);
+                voted = true;
+            }
+
+            saveLocalCacheOnly();
+            renderPlaces();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('TOGGLE_PLACE_VOTE', { placeId, memberId: state.currentUserId, voted });
+        }
+
+        function deletePlace(placeId) {
+            if (state.placeConfirmed) {
+                showToast('확정 상태에서는 삭제할 수 없습니다.', 'warning');
+                return;
+            }
+            state.places = state.places.filter(p => p.id !== placeId);
+            saveLocalCacheOnly();
+            renderPlaces();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('DELETE_PLACE', { id: placeId });
+            showToast('회식장소 후보가 삭제되었습니다.', 'info');
+        }
+
+        function clearAllPlaceVotes() {
+            if (state.placeConfirmed) {
+                showToast('회식장소 확정을 먼저 해제해 주세요.', 'warning');
+                return;
+            }
+            state.places.forEach(p => { p.votes = []; });
+            saveLocalCacheOnly();
+            renderPlaces();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('CLEAR_PLACE_VOTES', {});
+            showToast('모든 투표 현황이 초기화되었습니다.', 'info');
+        }
+
+        function compressImageFileToDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                if (!file || !file.type.startsWith('image/')) {
+                    reject(new Error('Not an image'));
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    const img = new Image();
+                    img.onload = () => {
+                        let maxW = 460;
+                        let maxH = 310;
+                        let quality = 0.76;
+                        const canvas = document.createElement('canvas');
+                        const ctx = canvas.getContext('2d');
+
+                        function encodeFrame() {
+                            const ratio = Math.min(maxW / img.width, maxH / img.height, 1);
+                            const w = Math.round(img.width * ratio);
+                            const h = Math.round(img.height * ratio);
+                            canvas.width = w;
+                            canvas.height = h;
+                            ctx.fillStyle = '#FFFFFF';
+                            ctx.fillRect(0, 0, w, h);
+                            ctx.drawImage(img, 0, 0, w, h);
+                            return canvas.toDataURL('image/jpeg', quality);
+                        }
+
+                        let out = encodeFrame();
+                        while (out.length > 28000 && quality > 0.42) {
+                            quality -= 0.1;
+                            maxW = Math.round(maxW * 0.88);
+                            maxH = Math.round(maxH * 0.88);
+                            out = encodeFrame();
+                        }
+                        resolve(out);
+                    };
+                    img.onerror = () => reject(new Error('Image load failed'));
+                    img.src = ev.target.result;
+                };
+                reader.onerror = () => reject(new Error('File read failed'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function updatePlaceImagePreview(src, statusMsg = '✅ 영구 저장용 이미지 준비 완료') {
+            const box = document.getElementById('placeImgPreviewBox');
+            const img = document.getElementById('placeImgPreviewEl');
+            const st = document.getElementById('placeImgPreviewStatus');
+            if (!box || !img) return;
+            if (!src) {
+                box.classList.add('hidden');
+                img.src = '';
+                return;
+            }
+            img.src = src;
+            box.classList.remove('hidden');
+            if (st) st.textContent = statusMsg;
+        }
+
+        async function handlePlaceImageFile(file) {
+            if (!file) return;
+            try {
+                const dataUrl = await compressImageFileToDataUrl(file);
+                pendingUploadedPlaceImage = dataUrl;
+                document.getElementById('placeImgInput').value = '';
+                const kb = Math.round((dataUrl.length * 3) / 4 / 1024);
+                updatePlaceImagePreview(dataUrl, `✅ 사진 최적화 완료 (${kb}KB · 영구 저장됨)`);
+                showToast('맛집 사진이 영구 저장 포맷으로 준비되었습니다!', 'success');
+            } catch (e) {
+                showToast('이미지를 읽을 수 없습니다.', 'warning');
+            }
+        }
+
+        function handlePlaceImageUrlInput(val) {
+            const trimmed = (val || '').trim();
+            if (trimmed) {
+                pendingUploadedPlaceImage = '';
+                updatePlaceImagePreview(trimmed, '🔗 외부 이미지 URL 미리보기');
+            } else if (!pendingUploadedPlaceImage) {
+                updatePlaceImagePreview('');
+            }
+        }
+
+        function clearPlaceImageSelection() {
+            pendingUploadedPlaceImage = '';
+            document.getElementById('placeImgFileInput').value = '';
+            document.getElementById('placeImgInput').value = '';
+            updatePlaceImagePreview('');
+        }
+
+        document.addEventListener('paste', (e) => {
+            const modal = document.getElementById('placeModal');
+            if (!modal || modal.classList.contains('hidden')) return;
+            const items = e.clipboardData && e.clipboardData.items;
+            if (!items) return;
+            for (let i = 0; i < items.length; i++) {
+                if (items[i].type && items[i].type.startsWith('image/')) {
+                    const blob = items[i].getAsFile();
+                    if (blob) {
+                        e.preventDefault();
+                        handlePlaceImageFile(blob);
+                        break;
+                    }
+                }
+            }
+        });
+
+        function inferPlaceMetadata(name) {
+            let category = '프리미엄 회식 다이닝 / 구이';
+            if (/한우|소고기|갈비|삼겹|고기|목살/.test(name)) category = '숙성 한우 · 프리미엄 구이';
+            else if (/스시|오마카세|참치|일식|이자카야|사시미/.test(name)) category = '일식 사시미 · 이자카야 다이닝';
+            else if (/중식|양꼬치|마라|딤섬|베이징덕/.test(name)) category = '모던 중식 다이닝';
+            else if (/이탈리안|스테이크|와인|비스트로/.test(name)) category = '스테이크 & 와인 비스트로';
+            else if (/순대|전골|곱창|대창|한식/.test(name)) category = '전통 한식 전골 · 모듬요리';
+
+            return {
+                category,
+                mapInfo: `${name} 인근 역세권 도보 5분`,
+                hasRoom: '단체석 구비 (파티션)',
+                corkage: '콜키지 가능 (매장 문의)'
+            };
+        }
+
+        function openPlaceModal(editId = null) {
+            if (state.placeConfirmed) {
+                showToast('회식장소가 확정되어 수정할 수 없습니다.', 'warning');
+                return;
+            }
+            document.getElementById('placeForm').reset();
+            document.getElementById('editPlaceId').value = editId || '';
+            pendingUploadedPlaceImage = '';
+            updatePlaceImagePreview('');
+
+            const title = document.getElementById('placeModalTitle');
+            if (editId) {
+                const target = state.places.find(p => p.id === editId);
+                if (target) {
+                    title.textContent = '회식장소 정보 수정';
+                    document.getElementById('placeNameInput').value = target.name;
+                    if (target.image && target.image.startsWith('data:image/')) {
+                        pendingUploadedPlaceImage = target.image;
+                        updatePlaceImagePreview(target.image, '✅ 저장된 이미지 로드됨');
+                    } else {
+                        document.getElementById('placeImgInput').value = target.image || '';
+                        updatePlaceImagePreview(target.image || '');
+                    }
+                    document.getElementById('placeCategoryInput').value = target.category || '';
+                    document.getElementById('placeMapInput').value = target.mapInfo || '';
+                    document.getElementById('placeRoomInput').value = target.hasRoom || '단체석 구비 (파티션)';
+                    document.getElementById('placeCorkageInput').value = target.corkage || '콜키지 가능 (병당 유료)';
+                }
+            } else {
+                title.textContent = '신규 회식장소 추천 등록';
+                document.getElementById('placeRoomInput').value = '자동조회';
+                document.getElementById('placeCorkageInput').value = '자동조회';
+            }
+            document.getElementById('placeModal').classList.remove('hidden');
+            lucide.createIcons();
+        }
+
+        function closePlaceModal() {
+            document.getElementById('placeModal').classList.add('hidden');
+        }
+
+        async function savePlace(e) {
+            e.preventDefault();
+            const editId = document.getElementById('editPlaceId').value;
+            const name = document.getElementById('placeNameInput').value.trim();
+            const urlText = document.getElementById('placeImgInput').value.trim();
+            const image = pendingUploadedPlaceImage || urlText;
+
+            if (!name || !image) {
+                showToast('맛집 이름과 사진(업로드/Ctrl+V/URL)을 입력해 주세요!', 'warning');
+                return;
+            }
+
+            const inferred = inferPlaceMetadata(name);
+            const category = document.getElementById('placeCategoryInput').value.trim() || inferred.category;
+            const mapInfo = document.getElementById('placeMapInput').value.trim() || inferred.mapInfo;
+            let hasRoom = document.getElementById('placeRoomInput').value;
+            let corkage = document.getElementById('placeCorkageInput').value;
+            if (hasRoom === '자동조회') hasRoom = inferred.hasRoom;
+            if (corkage === '자동조회') corkage = inferred.corkage;
+
+            const btn = document.getElementById('savePlaceSubmitBtn');
+            if (btn) {
+                btn.disabled = true;
+                btn.textContent = '영구 DB 저장 중...';
+            }
+
+            try {
+                let savedPlace = null;
+                if (editId) {
+                    const idx = state.places.findIndex(p => p.id === editId);
+                    if (idx > -1) {
+                        state.places[idx] = { ...state.places[idx], name, image, category, mapInfo, hasRoom, corkage };
+                        savedPlace = state.places[idx];
+                    }
+                } else {
+                    // 신규 등록 시 자동 투표하지 않고 0표(votes: []) 상태로 시작
+                    savedPlace = {
+                        id: 'p_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                        name,
+                        image,
+                        category,
+                        mapInfo,
+                        hasRoom,
+                        corkage,
+                        votes: []
+                    };
+                    state.places.push(savedPlace);
+                }
+
+                saveLocalCacheOnly();
+                renderPlaces();
+                updateTopSummaries();
+
+                if (savedPlace) {
+                    await syncAtomicActionToGoogleSheet('UPSERT_PLACE', { place: savedPlace });
+                }
+
+                closePlaceModal();
+                showToast(editId ? `'${name}' 정보가 수정되었습니다.` : `🎉 '${name}' 맛집(사진 포함)이 영구 등록되었습니다!`, 'success');
+            } finally {
+                if (btn) {
+                    btn.disabled = false;
+                    btn.textContent = '저장 및 등록하기';
+                }
+            }
+        }
+
+        // ==========================================
+        // TAB 3: DRINK ORDERS (TOP 50 MENUS & WEBHOOK)
+        // ==========================================
+        function getActiveCafe() {
+            return CAFES.find(c => c.id === state.selectedCafeId) || CAFES[0];
+        }
+
+        function selectCafe(cafeId) {
+            const cafe = CAFES.find(c => c.id === cafeId);
+            if (!cafe) return;
+            state.selectedCafeId = cafeId;
+            state.selectedSize = cafe.defaultSize;
+            state.selectedMenu = '';
+            const input = document.getElementById('drinkMenuSearchInput');
+            if (input) input.value = '';
+            renderDrinkSection();
+        }
+
+        function selectDrinkTemp(temp) {
+            state.selectedTemp = temp;
+            renderDrinkTempAndSize();
+        }
+
+        function selectDrinkSize(size) {
+            state.selectedSize = size;
+            renderDrinkTempAndSize();
+        }
+
+        function selectDrinkMenuFromList(menuName) {
+            state.selectedMenu = menuName;
+            const input = document.getElementById('drinkMenuSearchInput');
+            if (input) input.value = menuName;
+            const dd = document.getElementById('drinkMenuDropdown');
+            if (dd) dd.classList.add('hidden');
+            renderQuickMenuChips();
+        }
+
+        function clearDrinkMenuInput() {
+            state.selectedMenu = '';
+            const input = document.getElementById('drinkMenuSearchInput');
+            if (input) {
+                input.value = '';
+                input.focus();
+            }
+            filterDrinkMenuDropdown('');
+            openDrinkMenuDropdown();
+        }
+
+        function openDrinkMenuDropdown() {
+            const dd = document.getElementById('drinkMenuDropdown');
+            if (!dd) return;
+            const input = document.getElementById('drinkMenuSearchInput');
+            filterDrinkMenuDropdown(input ? input.value : '');
+            dd.classList.remove('hidden');
+        }
+
+        function filterDrinkMenuDropdown(keyword = '') {
+            state.selectedMenu = keyword.trim();
+            const dd = document.getElementById('drinkMenuDropdown');
+            if (!dd) return;
+            const cafe = getActiveCafe();
+            const q = keyword.trim().toLowerCase();
+            const filtered = cafe.menus.filter(m => !q || m.name.toLowerCase().includes(q) || m.tag.toLowerCase().includes(q));
+
+            if (filtered.length === 0) {
+                dd.innerHTML = `<div class="p-3 text-xs text-gray-500 text-center">'${keyword}' 직접 입력 메뉴로 담을 수 있습니다.</div>`;
+                return;
+            }
+
+            dd.innerHTML = filtered.map((m, idx) => {
+                const isSeason = m.tag.includes('시즌');
+                const isBest = m.tag.includes('BEST');
+                const tagClass = isSeason
+                    ? 'bg-rose-50 text-rose-600 border-rose-200'
+                    : (isBest ? 'bg-brand-50 text-brand-700 border-brand-200' : 'bg-gray-100 text-gray-600 border-gray-200');
+                return `
+                    <button type="button" onclick="selectDrinkMenuFromList('${m.name.replace(/'/g, "\\'")}')" class="w-full px-3 py-2 rounded-xl hover:bg-brand-50/70 flex items-center justify-between text-left transition-colors">
+                        <div class="flex items-center gap-2 min-w-0">
+                            <span class="text-[11px] font-extrabold text-gray-400 w-5">${idx + 1}</span>
+                            <span class="text-xs sm:text-sm font-bold text-gray-900 truncate">${m.name}</span>
+                        </div>
+                        <span class="px-2 py-0.5 rounded-full border text-[10px] font-extrabold shrink-0 ${tagClass}">${m.tag}</span>
+                    </button>
+                `;
+            }).join('');
+        }
+
+        document.addEventListener('click', (e) => {
+            const dd = document.getElementById('drinkMenuDropdown');
+            const input = document.getElementById('drinkMenuSearchInput');
+            if (dd && !dd.classList.contains('hidden')) {
+                if (!dd.contains(e.target) && e.target !== input) {
+                    dd.classList.add('hidden');
+                }
+            }
+        });
+
+        function renderQuickMenuChips() {
+            const box = document.getElementById('quickMenuChips');
+            if (!box) return;
+            const cafe = getActiveCafe();
+            const top8 = cafe.menus.slice(0, 8);
+            box.innerHTML = top8.map(m => {
+                const active = state.selectedMenu === m.name;
+                return `
+                    <button type="button" onclick="selectDrinkMenuFromList('${m.name.replace(/'/g, "\\'")}')" class="px-2.5 py-1 rounded-full text-[11px] font-bold border transition-all ${
+                        active
+                            ? 'bg-brand-600 text-white border-brand-600'
+                            : 'bg-gray-50 hover:bg-gray-100 text-gray-700 border-gray-200'
+                    }">${m.name}</button>
+                `;
+            }).join('');
+        }
+
+        function renderDrinkTempAndSize() {
+            const iceBtn = document.getElementById('tempBtn-ICE');
+            const hotBtn = document.getElementById('tempBtn-HOT');
+            if (iceBtn && hotBtn) {
+                iceBtn.className = state.selectedTemp === 'ICE'
+                    ? 'py-2.5 rounded-xl text-xs font-extrabold border-2 border-sky-500 bg-sky-50 text-sky-700 shadow-sm'
+                    : 'py-2.5 rounded-xl text-xs font-bold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+                hotBtn.className = state.selectedTemp === 'HOT'
+                    ? 'py-2.5 rounded-xl text-xs font-extrabold border-2 border-rose-500 bg-rose-50 text-rose-700 shadow-sm'
+                    : 'py-2.5 rounded-xl text-xs font-bold border border-gray-200 bg-white text-gray-600 hover:bg-gray-50';
+            }
+
+            const cafe = getActiveCafe();
+            const sizeBox = document.getElementById('drinkSizeButtons');
+            if (sizeBox) {
+                sizeBox.innerHTML = cafe.sizes.map(sz => `
+                    <button type="button" onclick="selectDrinkSize('${sz}')" class="py-2.5 rounded-xl text-xs font-extrabold border transition-all ${
+                        state.selectedSize === sz
+                            ? 'border-2 border-brand-600 bg-brand-50 text-brand-700 shadow-sm'
+                            : 'border-gray-200 bg-white text-gray-600 hover:bg-gray-50'
+                    }">${sz}</button>
+                `).join('');
+            }
+        }
+
+        function renderDrinkSection() {
+            const cardsEl = document.getElementById('cafeBrandCards');
+            const activeCafe = getActiveCafe();
+            if (cardsEl) {
+                cardsEl.innerHTML = CAFES.map(c => {
+                    const isSelected = c.id === state.selectedCafeId;
+                    return `
+                        <button type="button" onclick="selectCafe('${c.id}')" class="text-left rounded-3xl p-4 sm:p-5 transition-all border ${c.bgClass} ${isSelected ? c.ringClass + ' scale-[1.01] shadow-lg' : 'border-transparent opacity-90 hover:opacity-100'}">
+                            <div class="flex items-center gap-3.5">
+                                <div class="w-12 h-12 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center font-black text-base shrink-0">
+                                    ${c.name.slice(0, 2)}
+                                </div>
+                                <div class="min-w-0">
+                                    <p class="text-base sm:text-lg font-black truncate">${c.name}</p>
+                                    <p class="text-[11px] opacity-85 truncate mt-0.5">${c.slogan}</p>
+                                </div>
+                            </div>
+                        </button>
+                    `;
+                }).join('');
+            }
+
+            const badge = document.getElementById('selectedCafeBadge');
+            if (badge) {
+                badge.textContent = activeCafe.name;
+                badge.className = `px-2.5 py-1 rounded-lg text-xs font-extrabold ${activeCafe.badgeClass}`;
+            }
+
+            renderQuickMenuChips();
+            renderDrinkTempAndSize();
+            renderDrinkOrderList();
+            updateWebhookStatusUI();
+        }
+
+        function submitDrinkOrder() {
+            if (state.drinkConfirmed) {
+                showToast('이미 음료 주문이 확정되었습니다. 확정 해제 후 변경할 수 있습니다.', 'warning');
+                return;
+            }
+            const input = document.getElementById('drinkMenuSearchInput');
+            const menu = (input ? input.value.trim() : state.selectedMenu.trim());
+            if (!menu) {
+                showToast('음료 메뉴를 선택하거나 입력해 주세요!', 'warning');
+                if (input) input.focus();
+                return;
+            }
+
+            let targetOrder = null;
+            if (state.editingDrinkOrderId) {
+                const idx = state.drinkOrders.findIndex(o => o.id === state.editingDrinkOrderId);
+                if (idx > -1) {
+                    state.drinkOrders[idx] = {
+                        ...state.drinkOrders[idx],
+                        cafeId: state.selectedCafeId,
+                        menu,
+                        temp: state.selectedTemp,
+                        size: state.selectedSize
+                    };
+                    targetOrder = state.drinkOrders[idx];
+                }
+                cancelEditDrinkOrder();
+            } else {
+                // Replace current user's existing order or add new order
+                targetOrder = {
+                    id: 'd_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                    memberId: state.currentUserId,
+                    cafeId: state.selectedCafeId,
+                    menu,
+                    temp: state.selectedTemp,
+                    size: state.selectedSize,
+                    createdAt: Date.now()
+                };
+                state.drinkOrders.push(targetOrder);
+            }
+
+            state.selectedMenu = '';
+            if (input) input.value = '';
+
+            saveLocalCacheOnly();
+            renderDrinkSection();
+            updateTopSummaries();
+            if (targetOrder) {
+                syncAtomicActionToGoogleSheet('UPSERT_DRINK', { order: targetOrder });
+            }
+            const member = TEAM_MEMBERS.find(m => m.id === state.currentUserId);
+            showToast(`☕ ${member ? member.name : ''}님의 '${menu}' 주문이 담겼습니다!`, 'success');
+        }
+
+        function startEditDrinkOrder(orderId) {
+            if (state.drinkConfirmed) {
+                showToast('확정 상태에서는 수정할 수 없습니다.', 'warning');
+                return;
+            }
+            const order = state.drinkOrders.find(o => o.id === orderId);
+            if (!order) return;
+            state.editingDrinkOrderId = order.id;
+            state.selectedCafeId = order.cafeId;
+            state.selectedMenu = order.menu;
+            state.selectedTemp = order.temp;
+            state.selectedSize = order.size;
+
+            const input = document.getElementById('drinkMenuSearchInput');
+            if (input) input.value = order.menu;
+            document.getElementById('cancelEditDrinkBtn').classList.remove('hidden');
+            document.getElementById('submitDrinkOrderBtnText').textContent = '주문 수정 완료';
+            renderDrinkSection();
+        }
+
+        function cancelEditDrinkOrder() {
+            state.editingDrinkOrderId = null;
+            document.getElementById('cancelEditDrinkBtn').classList.add('hidden');
+            document.getElementById('submitDrinkOrderBtnText').textContent = '주문목록에 담기';
+        }
+
+        function deleteDrinkOrder(orderId) {
+            if (state.drinkConfirmed) {
+                showToast('확정 상태에서는 삭제할 수 없습니다.', 'warning');
+                return;
+            }
+            state.drinkOrders = state.drinkOrders.filter(o => o.id !== orderId);
+            saveLocalCacheOnly();
+            renderDrinkOrderList();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('DELETE_DRINK', { id: orderId });
+            showToast('선택한 음료 주문이 삭제되었습니다.', 'info');
+        }
+
+        function clearAllDrinks() {
+            if (state.drinkConfirmed) {
+                showToast('음료 주문 확정을 먼저 해제해 주세요.', 'warning');
+                return;
+            }
+            state.drinkOrders = [];
+            saveLocalCacheOnly();
+            renderDrinkOrderList();
+            updateTopSummaries();
+            syncAtomicActionToGoogleSheet('CLEAR_DRINKS', {});
+            showToast('음료 주문목록이 초기화되었습니다.', 'info');
+        }
+
+        function renderDrinkOrderList() {
+            const listEl = document.getElementById('drinkOrderListContainer');
+            const badgeEl = document.getElementById('drinkListCountBadge');
+            const aggBox = document.getElementById('drinkAggregatedBox');
+            const aggSummary = document.getElementById('drinkAggregatedSummary');
+
+            if (badgeEl) badgeEl.textContent = `${state.drinkOrders.length}잔`;
+            if (!listEl) return;
+
+            if (state.drinkOrders.length === 0) {
+                listEl.innerHTML = `
+                    <div class="py-14 px-4 rounded-2xl border border-dashed border-gray-200 text-center space-y-1.5">
+                        <i data-lucide="coffee" class="w-8 h-8 text-gray-300 mx-auto"></i>
+                        <p class="text-xs font-extrabold text-gray-400">아직 담긴 음료가 없습니다.</p>
+                        <p class="text-[11px] text-gray-400">좌측에서 카페와 메뉴를 선택해 담아보세요!</p>
+                    </div>
+                `;
+                if (aggBox) aggBox.classList.add('hidden');
+                lucide.createIcons();
+                return;
+            }
+
+            if (aggBox) aggBox.classList.remove('hidden');
+
+            listEl.innerHTML = state.drinkOrders.map(o => {
+                const member = TEAM_MEMBERS.find(m => m.id === o.memberId);
+                const cafe = CAFES.find(c => c.id === o.cafeId);
+                const tempBadge = o.temp === 'ICE'
+                    ? 'bg-sky-50 text-sky-700 border-sky-200'
+                    : 'bg-rose-50 text-rose-700 border-rose-200';
+                return `
+                    <div class="p-3 rounded-2xl border border-gray-200/80 bg-gray-50/60 flex items-center justify-between gap-2">
+                        <div class="min-w-0">
+                            <div class="flex items-center gap-1.5 flex-wrap">
+                                <span class="text-xs font-extrabold text-gray-900">${member ? member.name + ' ' + member.role : '팀원'}</span>
+                                <span class="px-1.5 py-0.5 rounded-md text-[10px] font-extrabold ${cafe ? cafe.badgeClass : 'bg-gray-800 text-white'}">${cafe ? cafe.name : o.cafeId}</span>
+                            </div>
+                            <div class="flex items-center gap-1.5 mt-1 flex-wrap">
+                                <span class="text-xs font-bold text-gray-800">${o.menu}</span>
+                                <span class="px-1.5 py-0.5 rounded-full border text-[10px] font-extrabold ${tempBadge}">${o.temp}</span>
+                                <span class="px-1.5 py-0.5 rounded-full bg-white border border-gray-200 text-gray-600 text-[10px] font-bold">${o.size}</span>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-1 shrink-0">
+                            <button type="button" onclick="startEditDrinkOrder('${o.id}')" class="p-1.5 rounded-lg bg-white hover:bg-brand-50 text-gray-500 hover:text-brand-600 border border-gray-200" title="수정">
+                                <i data-lucide="pencil" class="w-3.5 h-3.5"></i>
+                            </button>
+                            <button type="button" onclick="deleteDrinkOrder('${o.id}')" class="p-1.5 rounded-lg bg-white hover:bg-rose-50 text-gray-500 hover:text-rose-600 border border-gray-200" title="삭제">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            // Group identical drinks
+            if (aggSummary) {
+                const grouped = {};
+                state.drinkOrders.forEach(o => {
+                    const cafe = CAFES.find(c => c.id === o.cafeId);
+                    const key = `[${cafe ? cafe.name : o.cafeId}] ${o.menu} (${o.temp}/${o.size})`;
+                    grouped[key] = (grouped[key] || 0) + 1;
+                });
+                aggSummary.innerHTML = `
+                    <p class="font-extrabold text-gray-800 mb-1.5">📋 메뉴별 취합 (${state.drinkOrders.length}잔)</p>
+                    <div class="space-y-1">
+                        ${Object.entries(grouped).map(([k, cnt]) => `<div class="flex justify-between"><span>${k}</span><span class="font-extrabold text-brand-600">${cnt}잔</span></div>`).join('')}
+                    </div>
+                `;
+            }
+            lucide.createIcons();
+        }
+
+        function toggleWebhookSettings() {
+            const box = document.getElementById('webhookConfigBox');
+            if (!box) return;
+            box.classList.toggle('hidden');
+            const input = document.getElementById('webhookUrlInput');
+            if (input) input.value = state.webhookUrl || DEFAULT_WEBHOOK_URL;
+        }
+
+        function saveWebhookUrlFromButton() {
+            const input = document.getElementById('webhookUrlInput');
+            const val = input ? input.value.trim() : '';
+            state.webhookUrl = val || DEFAULT_WEBHOOK_URL;
+            localStorage.setItem(STORAGE_KEY_WEBHOOK, state.webhookUrl);
+            updateWebhookStatusUI();
+            saveState(true);
+            document.getElementById('webhookConfigBox').classList.add('hidden');
+            showToast('✅ 팀 메신저 웹훅 URL이 영구 저장되었습니다!', 'success');
+        }
+
+        function buildDrinkOrderText() {
+            if (state.drinkOrders.length === 0) return '주문된 음료가 없습니다.';
+            const grouped = {};
+            state.drinkOrders.forEach(o => {
+                const cafe = CAFES.find(c => c.id === o.cafeId);
+                const key = `[${cafe ? cafe.name : o.cafeId}] ${o.menu} (${o.temp}/${o.size})`;
+                const member = TEAM_MEMBERS.find(m => m.id === o.memberId);
+                if (!grouped[key]) grouped[key] = [];
+                grouped[key].push(member ? member.name : '팀원');
+            });
+            const lines = [`☕ [기준정보관리팀 음료 주문 취합 - 총 ${state.drinkOrders.length}잔]`];
+            Object.entries(grouped).forEach(([k, names]) => {
+                lines.push(`• ${k} x ${names.length}잔 (${names.join(', ')})`);
+            });
+            return lines.join('\n');
+        }
+
+        function copyDrinkOrderSummary() {
+            if (state.drinkOrders.length === 0) {
+                showToast('복사할 음료 주문 내역이 없습니다.', 'warning');
+                return;
+            }
+            const text = buildDrinkOrderText();
+            navigator.clipboard.writeText(text);
+            showToast('📋 음료 취합 내역이 클립보드에 복사되었습니다!', 'success');
+        }
+
+        async function sendWebhookNotification(text) {
+            if (!state.webhookUrl || state.webhookUrl === DEFAULT_WEBHOOK_URL) return;
+            try {
+                await fetch(state.webhookUrl, {
+                    method: 'POST',
+                    mode: 'no-cors',
+                    headers: { 'Content-Type': 'application/json; charset=UTF-8' },
+                    body: JSON.stringify({ text })
+                });
+            } catch (e) {}
+        }
+
+        // ==========================================
+        // CONFIRMATION & TAB 4: HISTORY MANAGEMENT
+        // ==========================================
+        function getCurrentActorLabel() {
+            const m = TEAM_MEMBERS.find(tm => tm.id === state.currentUserId);
+            return m ? `${m.name} ${m.role}` : '기준정보관리팀';
+        }
+
+        function recordHistoryLog(category, title, summary, details = []) {
+            const now = new Date();
+            const dateKey = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
+            const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
+            const log = {
+                id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
+                dateKey,
+                timeStr,
+                category,
+                title,
+                summary,
+                confirmedBy: getCurrentActorLabel(),
+                details
+            };
+            state.historyLogs.unshift(log);
+            saveLocalCacheOnly();
+            renderHistorySection();
+            syncAtomicActionToGoogleSheet('ADD_HISTORY', { log });
+        }
+
+        function toggleConfirmSchedule() {
+            state.scheduleConfirmed = !state.scheduleConfirmed;
+            if (state.scheduleConfirmed) {
+                const days = getAllScheduleDaysFlat();
+                const total = TEAM_MEMBERS.length;
+                const ranked = days.map(d => ({
+                    ...d,
+                    avail: total - (state.unavailableDates[d.dateStr] || []).length
+                })).sort((a, b) => b.avail - a.avail);
+                const top = ranked[0];
+                if (top) {
+                    const unavailIds = state.unavailableDates[top.dateStr] || [];
+                    const availNames = TEAM_MEMBERS.filter(m => !unavailIds.includes(m.id)).map(m => m.name).join(', ');
+                    recordHistoryLog('회식일정', `회식일정 확정: ${top.shortLabel}`, `참석 가능 ${top.avail}/${total}명 (${availNames})`, [
+                        `확정 일자: ${top.dateStr} (${top.shortLabel})`,
+                        `참석 인원: ${availNames}`
+                    ]);
+                    sendWebhookNotification(`📅 [기준정보관리팀 회식일정 확정] ${top.shortLabel} (${top.avail}/${total}명 참석 가능)`);
+                }
+                showToast('🎉 회식일정이 확정되어 이력관리에 기록되었습니다!', 'success');
+            } else {
+                showToast('회식일정 확정이 해제되었습니다.', 'info');
+            }
+            updateTopSummaries();
+            saveState(true);
+        }
+
+        function toggleConfirmPlace() {
+            state.placeConfirmed = !state.placeConfirmed;
+            if (state.placeConfirmed) {
+                const ranked = [...state.places].sort((a, b) => ((b.votes || []).length) - ((a.votes || []).length));
+                const top = ranked[0];
+                if (top) {
+                    recordHistoryLog('회식장소', `회식장소 확정: ${top.name}`, `${(top.votes || []).length}표 득표 · ${top.category}`, [
+                        `식당명: ${top.name}`,
+                        `위치: ${top.mapInfo}`,
+                        `룸/콜키지: ${top.hasRoom} / ${top.corkage}`
+                    ]);
+                    sendWebhookNotification(`🍽️ [기준정보관리팀 회식장소 확정] ${top.name} (${(top.votes || []).length}표) - ${top.mapInfo}`);
+                }
+                showToast('🎉 회식장소가 확정되어 이력관리에 기록되었습니다!', 'success');
+            } else {
+                showToast('회식장소 확정이 해제되었습니다.', 'info');
+            }
+            renderPlaces();
+            updateTopSummaries();
+            saveState(true);
+        }
+
+        function toggleConfirmDrink() {
+            if (!state.drinkConfirmed && state.drinkOrders.length === 0) {
+                showToast('먼저 음료를 1잔 이상 주문목록에 담아주세요!', 'warning');
+                return;
+            }
+            state.drinkConfirmed = !state.drinkConfirmed;
+            if (state.drinkConfirmed) {
+                const details = state.drinkOrders.map(o => {
+                    const m = TEAM_MEMBERS.find(tm => tm.id === o.memberId);
+                    const c = CAFES.find(cf => cf.id === o.cafeId);
+                    return `${m ? m.name : '팀원'}: [${c ? c.name : o.cafeId}] ${o.menu} (${o.temp}/${o.size})`;
+                });
+                recordHistoryLog('음료주문', `음료 주문 확정 (총 ${state.drinkOrders.length}잔)`, details.slice(0, 3).join(' · '), details);
+                sendWebhookNotification(buildDrinkOrderText());
+                showToast('🎉 음료 주문이 확정되어 이력관리 기록 및 메신저 웹훅 발송이 완료되었습니다!', 'success');
+            } else {
+                showToast('음료 주문 확정이 해제되었습니다.', 'info');
+            }
+            updateTopSummaries();
+            saveState(true);
+        }
+
+        function renderHistorySection() {
+            const box = document.getElementById('historyLogsContainer');
+            if (!box) return;
+
+            if (!state.historyLogs || state.historyLogs.length === 0) {
+                box.innerHTML = `
+                    <div class="py-16 text-center rounded-2xl border border-dashed border-gray-200 space-y-1.5">
+                        <i data-lucide="history" class="w-8 h-8 text-gray-300 mx-auto"></i>
+                        <p class="text-xs font-extrabold text-gray-400">아직 확정된 이력이 없습니다.</p>
+                        <p class="text-[11px] text-gray-400">상단 요약 카드에서 [확정] 버튼을 누르면 이곳에 자동 누적됩니다.</p>
+                    </div>
+                `;
+                lucide.createIcons();
+                return;
+            }
+
+            const catBadge = {
+                '회식일정': 'bg-brand-50 text-brand-700 border-brand-200',
+                '회식장소': 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                '음료주문': 'bg-amber-50 text-amber-700 border-amber-200'
+            };
+
+            box.innerHTML = state.historyLogs.map(h => `
+                <div class="p-4 rounded-2xl border border-gray-200/80 bg-gray-50/50 space-y-2">
+                    <div class="flex items-center justify-between gap-2 flex-wrap">
+                        <div class="flex items-center gap-2">
+                            <span class="px-2.5 py-0.5 rounded-full border text-[11px] font-extrabold ${catBadge[h.category] || 'bg-gray-100 text-gray-700'}">${h.category}</span>
+                            <span class="text-xs font-extrabold text-gray-900">${h.title}</span>
+                        </div>
+                        <div class="flex items-center gap-2 text-[11px] text-gray-400">
+                            <span>${h.dateKey} ${h.timeStr} · 확정자: ${h.confirmedBy}</span>
+                            <button type="button" onclick="deleteHistoryLog('${h.id}')" class="p-1 rounded-lg hover:bg-rose-50 text-gray-400 hover:text-rose-600">
+                                <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-600 font-medium">${h.summary || ''}</p>
+                    ${Array.isArray(h.details) && h.details.length > 0 ? `
+                        <div class="pt-1.5 flex flex-wrap gap-1.5">
+                            ${h.details.map(d => `<span class="px-2 py-0.5 rounded-lg bg-white border border-gray-200 text-[11px] text-gray-600">${d}</span>`).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `).join('');
+            lucide.createIcons();
+        }
+
+        function deleteHistoryLog(id) {
+            state.historyLogs = state.historyLogs.filter(h => h.id !== id);
+            saveLocalCacheOnly();
+            renderHistorySection();
+            syncAtomicActionToGoogleSheet('DELETE_HISTORY', { id });
+            showToast('이력 항목이 삭제되었습니다.', 'info');
+        }
+
+        function clearAllHistoryLogs() {
+            state.historyLogs = [];
+            saveLocalCacheOnly();
+            renderHistorySection();
+            syncAtomicActionToGoogleSheet('CLEAR_HISTORY', {});
+            showToast('전체 이력이 초기화되었습니다.', 'info');
+        }
+
+        function resetAllData() {
+            state.unavailableDates = {};
+            state.drinkOrders = [];
+            state.places.forEach(p => { p.votes = []; });
+            state.scheduleConfirmed = false;
+            state.placeConfirmed = false;
+            state.drinkConfirmed = false;
+            saveLocalCacheOnly();
+            renderAll();
+            syncAtomicActionToGoogleSheet('RESET_ALL_ACTIVE', {});
+            saveState(true);
+            showToast('회식일정 불참, 장소 투표, 음료 주문 현황이 초기화되었습니다.', 'info');
+        }
+
+        function renderAll() {
+            renderUserSelect();
+            updateWeekRangeUI();
+            renderScheduleTables();
+            if (state.showMiniCalendar) renderMiniCalendar();
+            renderPlaces();
+            renderDrinkSection();
+            renderHistorySection();
+            updateTopSummaries();
+            lucide.createIcons();
+        }
+
+        function initApp() {
+            loadState();
+            renderAll();
+            switchTab(state.activeTab || 'schedule');
+            checkFirstVisitMemberSelect();
+        }
+
+        window.addEventListener('DOMContentLoaded', async () => {
+            initApp();
+            await syncAllRemoteData(false);
+            setInterval(() => {
+                if (!document.hidden && pendingMutationCount === 0) {
+                    syncAllRemoteData(false);
+                }
+            }, 3500);
+        });
+
+        window.addEventListener('focus', () => {
+            if (pendingMutationCount === 0) syncAllRemoteData(false);
+        });
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden && pendingMutationCount === 0) syncAllRemoteData(false);
+        });
+    </script>
+</body>
+</html>
