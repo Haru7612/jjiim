@@ -1,10 +1,10 @@
 {
-  "updatedAt": 1797786478522,
+  "updatedAt": 1797786636311,
   "state": {
     "scheduleConfirmed": false,
     "placeConfirmed": false,
     "drinkConfirmed": false,
-    "weekRange": 6,
+    "weekRange": 2,
     "webhookUrl": "https://chat.googleapis.com/v1/spaces/DEFAULT_TEAM_SPACE/messages?key=jjiim_default&token=connected"
   },
   "unavailableDates": {},
