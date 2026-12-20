@@ -1,5 +1,5 @@
 {
-  "updatedAt": 1797786391057,
+  "updatedAt": 1797786392556,
   "state": {
     "scheduleConfirmed": false,
     "placeConfirmed": false,
@@ -9,16 +9,6 @@
   },
   "unavailableDates": {},
   "places": [
-    {
-      "id": "p2",
-      "name": "을지로 산수갑산 본점",
-      "image": "https://images.unsplash.com/photo-1555939594-58d7cb561ad1?auto=format&fit=crop&w=800&q=80",
-      "category": "전통 순대모듬 / 대창순대전골",
-      "mapInfo": "을지로4가역 10번출구 도보 3분",
-      "hasRoom": "단체석 구비 (파티션)",
-      "corkage": "유료 (병당 2만원)",
-      "votes": []
-    },
     {
       "id": "p3",
       "name": "스시 코우지 파인다이닝",
