@@ -508,13 +508,8 @@
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
+        <select aria-label="팀원 그룹 선택" id="memberGroupSelect" onchange="changeMemberGroup(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm"></select>
         <select aria-label="현재 팀원 선택" id="currentMemberSelect" onchange="changeMember(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-          <option value="m1">박상일 (팀장)</option>
-          <option value="m2">서찬민 (파트장)</option>
-          <option value="m3">윤지민 (담당)</option>
-          <option value="m4">이윤지 (담당)</option>
-          <option value="m5">박찬영 (담당)</option>
-          <option value="m6">이슬비 (담당)</option>
         </select>
         <button type="button" onclick="openGithubModal()" class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">
           GitHub · 웹훅 설정
@@ -590,7 +585,7 @@
         <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 pb-4">
           <div>
             <h2 class="text-base font-black text-slate-900">회식일정 & 투표기간 연동</h2>
-            <p class="text-xs font-bold text-slate-500">기준일자부터 1~4주 평일(주말·공휴일 제외)을 표시합니다. 클릭으로 참석(O) / 불참(X) 전환.</p>
+            <p class="text-xs font-bold text-slate-500"><span id="scheduleGroupName"></span> · 기준일자부터 1~4주 평일을 표시합니다. 클릭으로 참석(O) / 불참(X) 전환.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <label class="text-[11px] font-bold text-slate-500">기준일자</label>
@@ -875,8 +870,39 @@
       { id: 'm3', name: '윤지민', role: '담당' },
       { id: 'm4', name: '이윤지', role: '담당' },
       { id: 'm5', name: '박찬영', role: '담당' },
-      { id: 'm6', name: '이슬비', role: '담당' }
+      { id: 'm6', name: '이슬비', role: '담당' },
+      { id: 'm7', name: '조재홍', role: '부문장' },
+      { id: 'm8', name: '윤선우', role: '팀장' },
+      { id: 'm9', name: '정수하', role: '팀장' },
+      { id: 'm10', name: '구본영', role: '팀장' },
+      { id: 'm11', name: '김성은', role: '팀장' },
+      { id: 'm12', name: '신동주', role: '팀장' },
+      { id: 'm13', name: '김희진', role: '팀장' }
     ];
+    const MEMBER_GROUPS = [
+      { id: 'information', name: '기준정보관리팀', members: ['m1', 'm2', 'm3', 'm4', 'm5', 'm6'] },
+      { id: 'leaders', name: '리더그룹', members: ['m7', 'm1', 'm8', 'm9', 'm10', 'm11', 'm12', 'm13'] }
+    ];
+    function selectedGroupMembers() {
+      const group = MEMBER_GROUPS.find(g => g.id === state.memberGroupId) || MEMBER_GROUPS[0];
+      return group.members.map(id => MEMBERS.find(m => m.id === id)).filter(Boolean);
+    }
+    function renderMemberSelectors() {
+      const group = MEMBER_GROUPS.find(g => g.id === state.memberGroupId) ||
+        MEMBER_GROUPS.find(g => g.members.includes(state.currentMemberId)) || MEMBER_GROUPS[0];
+      state.memberGroupId = group.id;
+      if (!group.members.includes(state.currentMemberId)) state.currentMemberId = group.members[0];
+      const groups = document.getElementById('memberGroupSelect');
+      const members = document.getElementById('currentMemberSelect');
+      if (groups) {
+        groups.innerHTML = MEMBER_GROUPS.map(g => `<option value="${g.id}">${g.name}</option>`).join('');
+        groups.value = group.id;
+      }
+      if (members) {
+        members.innerHTML = selectedGroupMembers().map(m => `<option value="${m.id}">${m.name} (${m.role})</option>`).join('');
+        members.value = state.currentMemberId;
+      }
+    }
 
     const CAFE_BRANDS = {
       starbucks: {
@@ -1011,8 +1037,7 @@
       } catch (e) {
         console.warn(e);
       }
-      const sel = document.getElementById('currentMemberSelect');
-      if (sel) sel.value = state.currentMemberId || 'm1';
+      renderMemberSelectors();
     }
 
     function saveState() {
@@ -1045,10 +1070,22 @@
     }
 
     function changeMember(id) {
+      if (!selectedGroupMembers().some(m => m.id === id)) return;
       state.currentMemberId = id;
       saveState();
       renderAll();
       showToast(`현재 사용자: ${getMemberName(id)}`);
+    }
+
+    function changeMemberGroup(id) {
+      const group = MEMBER_GROUPS.find(g => g.id === id);
+      if (!group) return;
+      state.memberGroupId = id;
+      if (!group.members.includes(state.currentMemberId)) state.currentMemberId = group.members[0];
+      renderMemberSelectors();
+      saveState();
+      renderAll();
+      showToast(`${group.name} · ${getMemberName(state.currentMemberId)}`);
     }
 
     // 회식일정 (기준일자부터 1~4주 평일, 주말·공휴일 제외, O/X 가로스크롤)
@@ -1173,13 +1210,14 @@
       const wrap = document.getElementById('scheduleInsightDates');
       if (!wrap) return;
       if (!days.some(d => d.ymd === focusedScheduleDate)) focusedScheduleDate = '';
+      const groupMembers = selectedGroupMembers();
       const ranked = days.map(d => ({
-        ...d, available: MEMBERS.length - MEMBERS.filter(m => (state.unavailableDates[d.ymd] || []).includes(m.id)).length
+        ...d, available: groupMembers.filter(m => !(state.unavailableDates[d.ymd] || []).includes(m.id)).length
       })).sort((a, b) => b.available - a.available || a.ymd.localeCompare(b.ymd)).slice(0, 3);
       wrap.innerHTML = ranked.length ? ranked.map(d => `
         <button type="button" class="insight-date" data-date="${d.ymd}" aria-pressed="${focusedScheduleDate === d.ymd}" onclick="focusScheduleDate('${d.ymd}')">
-          <span class="insight-date-top"><span class="insight-date-name">${d.label}</span><span class="insight-count">${d.available}/${MEMBERS.length}명</span></span>
-          <span class="insight-meter" aria-hidden="true">${MEMBERS.map((_, i) => `<i class="${i < d.available ? 'filled' : ''}"></i>`).join('')}</span>
+          <span class="insight-date-top"><span class="insight-date-name">${d.label}</span><span class="insight-count">${d.available}/${groupMembers.length}명</span></span>
+          <span class="insight-meter" aria-hidden="true">${groupMembers.map((_, i) => `<i class="${i < d.available ? 'filled' : ''}"></i>`).join('')}</span>
         </button>`).join('') : '<p>표시할 평일이 없습니다. 기준일자를 변경해주세요.</p>';
     }
 
@@ -1188,6 +1226,8 @@
       const weekSelect = document.getElementById('weekRangeSelect');
       if (baseInput) baseInput.value = state.scheduleBaseDate;
       if (weekSelect) weekSelect.value = String(state.weekRange || 4);
+      const groupName = document.getElementById('scheduleGroupName');
+      if (groupName) groupName.textContent = (MEMBER_GROUPS.find(g => g.id === state.memberGroupId) || MEMBER_GROUPS[0]).name;
 
       const days = buildWeekdaysByWeeks(state.scheduleBaseDate, state.weekRange || 4);
       renderScheduleInsights(days);
@@ -1217,7 +1257,7 @@
         </tr>
       `;
 
-      const bodyHtml = MEMBERS.map(m => {
+      const bodyHtml = selectedGroupMembers().map(m => {
         const cells = days.map(d => {
           const isUnavail = (state.unavailableDates[d.ymd] || []).includes(m.id);
           return `
@@ -1241,8 +1281,9 @@
 
     function confirmSchedule() {
       const days = buildWeekdaysByWeeks(state.scheduleBaseDate, state.weekRange || 4);
-      const best = [...days].sort((a, b) => (state.unavailableDates[a.ymd]?.length || 0) - (state.unavailableDates[b.ymd]?.length || 0))[0];
-      const summary = best ? `추천일: ${best.label} (불참 ${state.unavailableDates[best.ymd]?.length || 0}명)` : '일정 집계 완료';
+      const unavailableCount = date => selectedGroupMembers().filter(m => (state.unavailableDates[date] || []).includes(m.id)).length;
+      const best = [...days].sort((a, b) => unavailableCount(a.ymd) - unavailableCount(b.ymd))[0];
+      const summary = best ? `추천일: ${best.label} (불참 ${unavailableCount(best.ymd)}명)` : '일정 집계 완료';
       addHistoryEntry('일정확정', '회식일정 확정', summary);
       saveState();
       renderHistoryLogs();

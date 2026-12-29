@@ -65,7 +65,7 @@
   async function importMember(body) {
     const current = await rpc('jjiim_read');
     const data = structuredClone(current.data), member = body.memberId;
-    if (!/^m[1-6]$/.test(member)) throw failure('팀원을 확인해주세요.', 400);
+    if (!/^m(?:[1-9]|1[0-3])$/.test(member)) throw failure('팀원을 확인해주세요.', 400);
     for (const [date, ids] of Object.entries(body.data.unavailableDates || {})) {
       if (ids.includes(member)) data.unavailableDates[date] = [...new Set([...(data.unavailableDates[date] || []), member])];
     }
