@@ -91,6 +91,7 @@
     read: () => rpc('jjiim_read'),
     check: revision => rpc('jjiim_check', { p_since: revision }),
     chat: async body => request('/functions/v1/jjiim-chat', body, await access()),
+    adminVerify: code => rpc('jjiim_admin_verify', { p_code: code }),
     write: (baseData, data, resolve, revision) => write({ data: baseData, revision }, data, resolve),
     importMember
   };

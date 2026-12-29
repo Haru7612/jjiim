@@ -44,6 +44,9 @@ Deno.serve(async (req: Request) => {
     if (!body || !['information', 'leaders'].includes(body.group)) return reply(400, { error: 'Invalid group' });
     const admin = createClient(project, serviceKey, { auth: { persistSession: false, autoRefreshToken: false } });
     if (body.action === 'config') {
+      if (typeof body.adminCode !== 'string') return reply(403, { error: 'Administrator required' });
+      const { data: authorized, error: verifyError } = await userClient.rpc('jjiim_admin_verify', { p_code: body.adminCode });
+      if (verifyError || !authorized) return reply(403, { error: 'Administrator required' });
       if (body.update && (typeof body.url !== 'string' || (body.url && !validUrl(body.url)))) {
         return reply(400, { error: 'Invalid Google Chat URL' });
       }

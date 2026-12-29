@@ -528,6 +528,21 @@
       .intro-nav-row { width: 100%; }
       .intro-context-row .today-label { min-height: 30px; }
     }
+    .drink-order-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(75px, 1fr) minmax(70px, .8fr) auto; gap: 10px; align-items: end; }
+    .drink-menu-field { position: relative; min-width: 0; }
+    .drink-menu-label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
+    .drink-menu-label button { color: #075b52; text-decoration: underline; font-size: 11px; }
+    #drinkMenuDropdown { position: absolute; z-index: 25; top: 100%; left: 0; width: max(100%, 250px); max-width: calc(100vw - 54px); max-height: 290px; overflow-y: auto; background: white; border: 1px solid var(--board-line); border-radius: 12px; padding: 5px; box-shadow: var(--shadow); }
+    #drinkMenuDropdown button { display: block; width: 100%; text-align: left; padding: 9px; border-radius: 7px; }
+    #drinkMenuDropdown button:hover, #drinkMenuDropdown button:focus-visible { background: #e5f2e9; }
+    #popularMenusWrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
+    #popularMenusWrap button { text-align: left; border-radius: 10px; padding: 9px 10px; background: #f5f8f4; border: 1px solid var(--board-line); }
+    #popularMenusWrap button[aria-pressed="true"] { border-color: var(--accent); background: #e1f0e6; }
+    @media (max-width: 640px) {
+      .drink-order-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .drink-menu-field { grid-column: 1 / -1; }
+      .drink-order-form .drink-add { grid-column: 1 / -1; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
@@ -568,7 +583,7 @@
         <button id="tabBtn-drinks" type="button" onclick="switchTab('drinks')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg>음료주문</button>
         <button id="tabBtn-history" type="button" onclick="switchTab('history')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-2v6l4 2"/></svg>이력관리</button>
       </nav>
-      <button type="button" class="intro-settings" onclick="openGithubModal()">GitHub · 웹훅 설정</button>
+      <button type="button" class="intro-settings" onclick="openGithubModal()">설정</button>
       </div>
       <div class="intro-context-row">
         <select aria-label="팀원 그룹 선택" id="memberGroupSelect" onchange="changeMemberGroup(this.value)"></select>
@@ -590,7 +605,7 @@
       <button type="button" data-summary="places" onclick="switchTab('places')" class="summary-card glass-panel">
         <span class="summary-head">
           <span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
-          <span class="summary-title">회식 장소 투표</span>
+          <span class="summary-title">회식 장소</span>
           <span id="summaryPlaceCountdown" class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 font-bold" hidden>대기</span>
         </span>
         <span id="summaryPlaceText">투표 대기중</span>
@@ -598,7 +613,7 @@
       <button type="button" data-summary="drinks" onclick="switchTab('drinks')" class="summary-card glass-panel">
         <span class="summary-head">
           <span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg></span>
-          <span class="summary-title">카페 음료 주문</span>
+          <span class="summary-title">음료 주문</span>
           <span id="summaryDrinkCount" class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 font-bold">0잔</span>
         </span>
         <span id="summaryDrinkText" hidden>브랜드별 주문 현황</span>
@@ -702,24 +717,18 @@
         <div class="lg:col-span-7 glass-panel rounded-3xl p-5 shadow-sm space-y-4">
           <h2 class="text-base font-black text-slate-900">음료 주문</h2>
 
-          <!-- 인기메뉴 10종 -->
-          <div>
-            <div class="mb-2 flex items-center justify-between">
-              <span class="text-xs font-black text-slate-700">인기메뉴 10종 (클릭 시 자동입력)</span>
-              <span class="text-[11px] font-bold text-slate-400">메뉴 입력칸 더블클릭 = 전체 목록</span>
-            </div>
-            <div id="popularMenusWrap" class="flex flex-wrap gap-1.5"></div>
-          </div>
-
           <!-- 주문 입력 폼 -->
-          <div class="relative grid grid-cols-1 gap-3 rounded-2xl bg-slate-50 p-4 border border-slate-200/80 sm:grid-cols-12">
-            <div class="sm:col-span-5 relative">
-              <label class="block text-[11px] font-bold text-slate-500 mb-1">음료 메뉴 (더블클릭 전체보기)</label>
-              <input id="drinkMenuInput" type="text" ondblclick="toggleDrinkMenuDropdown(true)" placeholder="예: 아메리카노" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold" />
-              <div id="drinkMenuDropdown" class="hidden absolute left-0 right-0 top-full z-20 mt-1 max-h-56 overflow-y-auto rounded-2xl border border-slate-200 bg-white p-1.5 shadow-xl"></div>
+          <div class="drink-order-form rounded-2xl bg-slate-50 p-4 border border-slate-200/80">
+            <div class="drink-menu-field">
+              <div class="drink-menu-label mb-1">
+                <label for="drinkMenuInput" class="text-[11px] text-slate-500">음료 메뉴</label>
+                <button type="button" onclick="toggleDrinkMenuDropdown()" aria-controls="drinkMenuDropdown" aria-expanded="false">전체 메뉴</button>
+              </div>
+              <input id="drinkMenuInput" type="text" ondblclick="toggleDrinkMenuDropdown(true)" oninput="filterDrinkMenuDropdown()" placeholder="더블클릭하여 전체 보기" autocomplete="off" class="w-full rounded-xl border border-slate-200 bg-white px-3 py-2 text-xs font-bold" />
+              <div id="drinkMenuDropdown" class="hidden" aria-label="전체 음료 메뉴"></div>
             </div>
 
-            <div class="sm:col-span-3">
+            <div>
               <label class="block text-[11px] font-bold text-slate-500 mb-1">온도 (ICE / HOT)</label>
               <button type="button" onclick="toggleDrinkTempSwitch()" class="flex w-full items-center justify-between rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-black cursor-pointer">
                 <span id="drinkTempLabel" class="text-sky-600">ICE</span>
@@ -729,14 +738,19 @@
               </button>
             </div>
 
-            <div class="sm:col-span-2">
+            <div>
               <label class="block text-[11px] font-bold text-slate-500 mb-1">사이즈</label>
               <select id="drinkSizeSelect" class="w-full rounded-xl border border-slate-200 bg-white px-2 py-2 text-xs font-bold"></select>
             </div>
 
-            <div class="sm:col-span-2 flex items-end">
+            <div class="drink-add flex items-end">
               <button type="button" onclick="addDrinkOrder()" class="w-full rounded-xl bg-teal-600 py-2 text-xs font-black text-white hover:bg-teal-700 cursor-pointer">담기</button>
             </div>
+          </div>
+          <div>
+            <h3 class="text-slate-700 mb-2">인기메뉴 10종</h3>
+            <p id="menuCatalogNote" class="text-[11px] text-slate-500 mb-2"></p>
+            <div id="popularMenusWrap"></div>
           </div>
         </div>
 
@@ -779,6 +793,16 @@
       <input id="teamCodeInput" type="password" autocomplete="current-password" placeholder="팀 접속 코드" required />
       <p id="teamLoginError" role="alert"></p>
       <button type="submit">팀 연결</button>
+    </form>
+  </dialog>
+  <dialog id="settingsAccessDialog" class="team-dialog">
+    <form onsubmit="event.preventDefault(); verifySettingsAdmin();">
+      <h2>관리자 설정</h2>
+      <p>박상일 관리자 전용 접속 코드를 입력하세요.</p>
+      <input id="settingsAdminInput" type="password" autocomplete="off" placeholder="관리자 코드" required />
+      <p id="settingsAdminError" role="alert"></p>
+      <button type="submit">확인</button>
+      <button type="button" onclick="document.getElementById('settingsAccessDialog').close()">취소</button>
     </form>
   </dialog>
 
@@ -837,7 +861,7 @@
   <div id="githubModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
     <div class="w-full max-w-md rounded-3xl bg-white p-6 shadow-2xl space-y-4">
       <div class="flex items-center justify-between">
-        <h3 class="text-base font-black text-slate-900">GitHub · 웹훅 설정</h3>
+        <h3 class="text-base font-black text-slate-900">설정</h3>
         <button type="button" onclick="closeGithubModal()" class="rounded-xl px-2.5 py-1 text-xs font-bold text-slate-500 hover:bg-slate-100 cursor-pointer">닫기</button>
       </div>
       <div class="space-y-3 text-xs font-bold">
@@ -900,6 +924,7 @@
   <script src="./cloud-config.js"></script>
   <script src="./cloud-merge.js"></script>
   <script src="./cloud-sync.js"></script>
+  <script src="./cafe-menus.js"></script>
   <script>
     const STORAGE_KEY = 'JJIIM_DASHBOARD_V1';
     const MEMBERS = [
@@ -949,12 +974,7 @@
         slogan: '일상을 특별하게 채우는 한 잔',
         bannerClass: 'bg-[#00704A]',
         logo: 'https://raw.githubusercontent.com/Haru7612/jjiim/main/%EC%8A%A4%ED%83%80%EB%B2%85%EC%8A%A4.png',
-        sizes: ['Tall', 'Grande', 'Venti'],
-        menus: [
-          '카페 아메리카노', '카페 라떼', '바닐라 빈 라떼', '자몽 허니 블랙 티', '돌체 콜드 브루',
-          '카라멜 마키아또', '아이스 자몽 허니 블랙 티', '스타벅스 클래식 밀크 티', '화이트 초콜릿 모카', '제주 말차 크림 프라푸치노',
-          '디카페인 아메리카노', '에스프레소 콘 파나'
-        ]
+        sizes: ['Tall', 'Grande', 'Venti']
       },
       mammoth: {
         id: 'mammoth',
@@ -962,12 +982,7 @@
         slogan: '압도적 크기, 깔끔한 데일리 커피',
         bannerClass: 'bg-[#3E2723]',
         logo: 'https://raw.githubusercontent.com/Haru7612/jjiim/main/%EB%A7%A4%EB%A8%B8%EB%93%9C%EC%BB%A4%ED%94%BC.png',
-        sizes: ['M', 'L', 'XL'],
-        menus: [
-          '아메리카노', '카페라떼', '바닐라라떼', '헤이즐넛라떼', '흑당버블라떼',
-          '복숭아아이스티', '레몬에이드', '초코라떼', '말차라떼', '딸기라떼',
-          '연유라떼', '카라멜마키아또'
-        ]
+        sizes: ['M', 'L', 'XL']
       },
       compose: {
         id: 'compose',
@@ -975,14 +990,23 @@
         slogan: '기분 좋은 봄날처럼 산뜻한 한 잔',
         bannerClass: 'bg-[#D97706]',
         logo: 'https://raw.githubusercontent.com/Haru7612/jjiim/main/%EC%B9%B4%ED%8E%98%EB%B4%84%EB%B4%84.png',
-        sizes: ['Regular', 'Large'],
-        menus: [
-          '봄봄아메리카노', '카페라떼', '연유라떼', '바닐라라떼', '초코라떼',
-          '딸기스무디', '망고스무디', '복숭아아이스티', '유자차', '카라멜마키아또',
-          '쿠앤크라떼', '청포도에이드'
-        ]
+        sizes: ['Regular', 'Large']
       }
     };
+    const RECOMMENDED_MENUS = {
+      starbucks: ['카페 아메리카노', '아이스 카페 아메리카노', '카페 라떼', '아이스 카페 라떼',
+        '돌체 콜드 브루', '바닐라 빈 라떼', '카라멜 마키아또', '자몽 허니 블랙 티',
+        '화이트 초콜릿 모카', '제주 말차 크림 프라푸치노'],
+      mammoth: ['아메리카노', '카페 라떼', '바닐라 라떼', '시그니처 라떼', '콜드브루',
+        '베트남 연유 커피', '아샷추 복숭아 아이스티', '말차 클래식 라떼', '딸기 라떼', '복숭아 아이스티'],
+      compose: ['아메리카노', '카페라떼', '바닐라라떼', '카라멜마끼아또', '콜드브루',
+        '돌체라떼', '딸기라떼', '시즈오카말차라떼', '복숭아아이스티', '청포도에이드']
+    };
+    for (const brand of Object.values(CAFE_BRANDS)) {
+      brand.menus = window.JJIIM_CAFE_MENUS?.brands?.[brand.id] || [];
+      brand.recommended = [...new Set([...RECOMMENDED_MENUS[brand.id], ...brand.menus])]
+        .filter(menu => brand.menus.includes(menu)).slice(0, 10);
+    }
 
     const KR_HOLIDAYS = new Set([
       '2026-01-01', '2026-02-16', '2026-02-17', '2026-02-18',
@@ -1695,18 +1719,37 @@
     function toggleDrinkMenuDropdown(forceOpen = null) {
       const dd = document.getElementById('drinkMenuDropdown');
       if (!dd) return;
-      const brand = CAFE_BRANDS[state.selectedCafeId] || CAFE_BRANDS.starbucks;
       const shouldOpen = forceOpen !== null ? forceOpen : dd.classList.contains('hidden');
       if (!shouldOpen) {
         dd.classList.add('hidden');
+        document.querySelector('.drink-menu-label button')?.setAttribute('aria-expanded', 'false');
         return;
       }
-      dd.innerHTML = brand.menus.map(menu => `
-        <button type="button" onclick="pickDrinkMenu('${menu.replace(/'/g, "\\'")}')" class="w-full text-left rounded-xl px-3 py-2 text-xs font-bold text-slate-700 hover:bg-teal-50 hover:text-teal-800 cursor-pointer">
-          ${menu}
-        </button>
-      `).join('');
+      renderDrinkMenuOptions('');
       dd.classList.remove('hidden');
+      document.querySelector('.drink-menu-label button')?.setAttribute('aria-expanded', 'true');
+    }
+
+    function renderDrinkMenuOptions(query) {
+      const dd = document.getElementById('drinkMenuDropdown');
+      const brand = CAFE_BRANDS[state.selectedCafeId] || CAFE_BRANDS.starbucks;
+      const menus = brand.menus.filter(menu => menu.toLowerCase().includes(query.trim().toLowerCase()));
+      dd.replaceChildren();
+      for (const menu of menus) {
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.textContent = menu;
+        button.onclick = () => pickDrinkMenu(menu);
+        dd.appendChild(button);
+      }
+      if (!menus.length) dd.textContent = '일치하는 메뉴가 없습니다.';
+    }
+
+    function filterDrinkMenuDropdown() {
+      const dd = document.getElementById('drinkMenuDropdown');
+      if (dd && !dd.classList.contains('hidden')) {
+        renderDrinkMenuOptions(document.getElementById('drinkMenuInput').value);
+      }
     }
 
     function pickDrinkMenu(menu) {
@@ -1801,12 +1844,23 @@
 
       const popularWrap = document.getElementById('popularMenusWrap');
       if (popularWrap) {
-        popularWrap.innerHTML = brand.menus.slice(0, 10).map(menu => `
-          <button type="button" onclick="pickDrinkMenu('${menu.replace(/'/g, "\\'")}')" class="rounded-full border border-slate-200 bg-white px-3 py-1 text-xs font-bold text-slate-700 hover:border-teal-500 hover:bg-teal-50 hover:text-teal-800 cursor-pointer">
-            ${menu}
-          </button>
-        `).join('');
+        popularWrap.replaceChildren();
+        for (const menu of brand.recommended) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.textContent = menu;
+          button.onclick = () => {
+            pickDrinkMenu(menu);
+            popularWrap.querySelectorAll('button').forEach(b => b.setAttribute('aria-pressed', String(b === button)));
+          };
+          button.setAttribute('aria-pressed', 'false');
+          popularWrap.appendChild(button);
+        }
       }
+      const note = document.getElementById('menuCatalogNote');
+      if (note) note.textContent = window.JJIIM_CAFE_MENUS
+        ? `공식 메뉴 확인 ${window.JJIIM_CAFE_MENUS.updated} · 대표 메뉴 추천, 매장별 판매 여부는 다를 수 있습니다.`
+        : '메뉴 목록을 불러오지 못했습니다. 새로고침해주세요.';
 
       const sizeSelect = document.getElementById('drinkSizeSelect');
       if (sizeSelect) {
@@ -2437,11 +2491,10 @@
           !!url.searchParams.get('key') && !!url.searchParams.get('token');
       } catch { return false; }
     }
+    let settingsAdminCode = '';
     async function chatConfig(group, update = false, url = '') {
-      if (cloudMode) return window.JjiimCloud.chat({ action: 'config', group, update, ...(update ? { url } : {}) });
-      state.chatWebhooks ||= {};
-      if (update) { state.chatWebhooks[group] = url; saveState(); }
-      return { configured: !!state.chatWebhooks[group] };
+      if (!cloudMode || !settingsAdminCode) throw new Error('Administrator required');
+      return window.JjiimCloud.chat({ action: 'config', group, adminCode: settingsAdminCode, update, ...(update ? { url } : {}) });
     }
     async function refreshChatStatuses() {
       for (const [group, [input, status]] of Object.entries(CHAT_FIELDS)) {
@@ -2485,6 +2538,28 @@
     }
 
     function openGithubModal() {
+      const dialog = document.getElementById('settingsAccessDialog');
+      document.getElementById('settingsAdminInput').value = '';
+      document.getElementById('settingsAdminError').textContent = '';
+      dialog.showModal();
+    }
+
+    async function verifySettingsAdmin() {
+      const input = document.getElementById('settingsAdminInput');
+      const error = document.getElementById('settingsAdminError');
+      const code = input.value.trim();
+      if (!cloudMode || !teamConnected) { error.textContent = '팀 공유 연결 후 이용해주세요.'; return; }
+      error.textContent = '확인 중';
+      try {
+        if (!await window.JjiimCloud.adminVerify(code)) { error.textContent = '관리자 코드가 올바르지 않습니다.'; return; }
+        settingsAdminCode = code;
+        input.value = '';
+        document.getElementById('settingsAccessDialog').close();
+        showSettingsModal();
+      } catch { error.textContent = '관리자 인증에 실패했습니다. 서버 설정을 확인하세요.'; }
+    }
+
+    function showSettingsModal() {
       document.getElementById('ghOwnerInput').value = state.github.owner || '';
       document.getElementById('ghRepoInput').value = state.github.repo || '';
       document.getElementById('ghBranchInput').value = state.github.branch || 'main';
@@ -2503,10 +2578,16 @@
       const m = document.getElementById('githubModal');
       m.classList.add('hidden');
       m.classList.remove('flex');
+      settingsAdminCode = '';
     }
 
     async function saveGithubConfig() {
       if (syncBusy) return showToast('동기화가 끝난 후 설정을 저장해주세요.');
+      try {
+        if (!settingsAdminCode || !await window.JjiimCloud.adminVerify(settingsAdminCode)) {
+          return showToast('관리자 인증이 필요합니다.');
+        }
+      } catch { return showToast('관리자 인증을 확인하지 못했습니다.'); }
       const relayUrl = document.getElementById('webhookRelayInput').value.trim();
       const chatUpdates = Object.entries(CHAT_FIELDS).map(([group, [input]]) => [group, document.getElementById(input).value.trim()]).filter(([, url]) => url);
       if (chatUpdates.some(([, url]) => !validChatUrl(url))) return showToast('올바른 Google Chat 웹훅 URL을 입력해주세요.');
@@ -2651,8 +2732,8 @@
     document.addEventListener('click', (e) => {
       const inp = document.getElementById('drinkMenuInput');
       const dd = document.getElementById('drinkMenuDropdown');
-      if (dd && inp && !dd.contains(e.target) && e.target !== inp) {
-        dd.classList.add('hidden');
+      if (dd && inp && !e.target.closest('.drink-menu-field')) {
+        toggleDrinkMenuDropdown(false);
       }
     });
 
