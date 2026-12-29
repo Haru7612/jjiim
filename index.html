@@ -529,8 +529,9 @@
       .intro-context-row .today-label { min-height: 30px; }
     }
     .drink-order-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(75px, 1fr) minmax(70px, .8fr) auto; gap: 10px; align-items: end; }
-    .drink-order-form .drink-add button { min-width: 76px; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 700; }
-    .summary-card #summaryDrinkCount { font-size: clamp(24px, 2.5vw, 34px); font-weight: 750; line-height: 1.2; padding: 4px 12px; }
+    .drink-order-form #drinkSizeSelect, .drink-order-form .drink-add button { box-sizing: border-box; height: 42px; }
+    .drink-order-form .drink-add button { width: 88px; padding: 0 16px; font-size: 15px; font-weight: 700; }
+    .summary-card #summaryDrinkCount { color: #111827; font-size: clamp(21px, 2vw, 28px); font-weight: 700 !important; line-height: 1.2; padding: 4px 10px; }
     .history-summary { white-space: pre-line; overflow-wrap: anywhere; }
     .drink-menu-field { position: relative; min-width: 0; }
     .drink-menu-label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
@@ -538,13 +539,15 @@
     #drinkMenuDropdown { position: absolute; z-index: 25; top: 100%; left: 0; width: max(100%, 250px); max-width: calc(100vw - 54px); max-height: 290px; overflow-y: auto; background: white; border: 1px solid var(--board-line); border-radius: 12px; padding: 5px; box-shadow: var(--shadow); }
     #drinkMenuDropdown button { display: block; width: 100%; text-align: left; padding: 9px; border-radius: 7px; }
     #drinkMenuDropdown button:hover, #drinkMenuDropdown button:focus-visible { background: #e5f2e9; }
-    #popularMenusWrap { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 7px; }
-    #popularMenusWrap button { text-align: left; border-radius: 10px; padding: 9px 10px; background: #f5f8f4; border: 1px solid var(--board-line); }
+    #popularMenusWrap { display: flex; flex-wrap: wrap; gap: 8px; }
+    #popularMenusWrap button { text-align: center; border-radius: 999px; padding: 8px 15px; background: #f5f8f4; border: 1px solid var(--board-line); font-size: 13px; line-height: 1.4; }
+    #popularMenusWrap button:hover { background: #eaf2ec; border-color: #aac8b5; }
     #popularMenusWrap button[aria-pressed="true"] { border-color: var(--accent); background: #e1f0e6; }
     @media (max-width: 640px) {
       .drink-order-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .drink-menu-field { grid-column: 1 / -1; }
       .drink-order-form .drink-add { grid-column: 1 / -1; }
+      .drink-order-form .drink-add button { width: 100%; }
     }
   </style>
 </head>
