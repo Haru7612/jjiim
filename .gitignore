@@ -1,0 +1,6 @@
+.team-access.txt
+.team-data.json
+.team-data.json.tmp
+.team-server.log
+.team-server-error.log
+.cloud-seed.sql
