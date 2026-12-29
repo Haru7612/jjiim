@@ -529,6 +529,9 @@
       .intro-context-row .today-label { min-height: 30px; }
     }
     .drink-order-form { display: grid; grid-template-columns: minmax(0, 2fr) minmax(75px, 1fr) minmax(70px, .8fr) auto; gap: 10px; align-items: end; }
+    .drink-order-form .drink-add button { min-width: 76px; min-height: 44px; padding: 10px 16px; font-size: 15px; font-weight: 700; }
+    .summary-card #summaryDrinkCount { font-size: clamp(24px, 2.5vw, 34px); font-weight: 750; line-height: 1.2; padding: 4px 12px; }
+    .history-summary { white-space: pre-line; overflow-wrap: anywhere; }
     .drink-menu-field { position: relative; min-width: 0; }
     .drink-menu-label { display: flex; justify-content: space-between; align-items: center; gap: 4px; }
     .drink-menu-label button { color: #075b52; text-decoration: underline; font-size: 11px; }
@@ -744,7 +747,7 @@
             </div>
 
             <div class="drink-add flex items-end">
-              <button type="button" onclick="addDrinkOrder()" class="w-full rounded-xl bg-teal-600 py-2 text-xs font-black text-white hover:bg-teal-700 cursor-pointer">담기</button>
+              <button type="button" onclick="addDrinkOrder()" class="w-full rounded-xl bg-teal-600 text-white hover:bg-teal-700 cursor-pointer">담기</button>
             </div>
           </div>
           <div>
@@ -1807,7 +1810,7 @@
       const orders = groupDrinkOrders();
       if (!orders.length) return showToast('확정할 음료 주문이 없습니다.');
       const group = MEMBER_GROUPS.find(g => g.id === state.memberGroupId) || MEMBER_GROUPS[0];
-      const summary = orders.map(o => `${getMemberName(o.memberId).split(' ')[0]} · ${CAFE_BRANDS[o.cafeId]?.name || o.cafeId} · ${o.menu} · ${o.temp} · ${o.size}`).join('\n');
+      const summary = formatDrinkOrderSummary(orders);
       state.confirmationEvents ||= {};
       state.confirmationEvents.drinksByGroup ||= {};
       state.confirmationEvents.drinksByGroup[group.id] = {
@@ -1821,6 +1824,10 @@
       renderTopSummaries();
       showToast('음료 주문이 이력관리에 확정되었습니다.');
       sendConfirmationWebhook(title, summary, group.id);
+    }
+
+    function formatDrinkOrderSummary(orders) {
+      return orders.map(o => `${getMemberName(o.memberId).split(' ')[0]} · ${CAFE_BRANDS[o.cafeId]?.name || o.cafeId} · ${o.menu} · ${o.temp} · ${o.size}`).join('\n');
     }
 
     function renderDrinksView() {
@@ -1950,9 +1957,13 @@
             </div>
             <span class="text-[11px] font-bold text-slate-400">${log.dateKey} ${log.timeStr} · ${log.confirmedBy}</span>
           </div>
-          <p class="mt-1 font-bold text-slate-600">${log.summary}</p>
+          <p class="history-summary mt-1 font-bold text-slate-600">${escapeHistoryText(log.summary)}</p>
         </div>
       `).join('');
+    }
+
+    function escapeHistoryText(value) {
+      return String(value ?? '').replace(/[&<>"']/g, char => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]);
     }
 
     // GitHub 모달 & 공유링크
@@ -2710,12 +2721,10 @@
       const drinkCount = document.getElementById('summaryDrinkCount');
       const drinkText = document.getElementById('summaryDrinkText');
       const orders = groupDrinkOrders();
-      if (drinkCount) drinkCount.textContent = (events.drinks && orders.length ? '확정 · ' : '') + orders.length + '잔';
+      if (drinkCount) drinkCount.textContent = orders.length + '잔';
       if (drinkText) {
-        drinkText.hidden = !orders.length;
-        drinkText.textContent = orders.length
-          ? orders.slice(0, 2).map(o => `${o.menu}(${o.temp})`).join(', ')
-          : '브랜드별 주문 현황';
+        drinkText.hidden = true;
+        drinkText.textContent = '';
       }
       renderConfirmationMotion(events);
     }
