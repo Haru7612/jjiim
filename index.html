@@ -223,6 +223,7 @@
     .site-header button, .site-header select { min-height: 36px; }
     .tab-panel button:not(.tab-btn) { font-size: 13px; }
     #placeModal > div, #githubModal > div { border: 1px solid var(--line); }
+    #githubModal > div { max-height: calc(100dvh - 28px); overflow-y: auto; }
     .no-scrollbar::-webkit-scrollbar-thumb { background: #b9ccc4; }
     @media (max-width: 640px) {
       .intro-actions { width: 100%; align-items: flex-start; }
@@ -861,17 +862,28 @@
         </label>
         <p id="ghSyncStatus" class="text-slate-500" role="status"></p>
         <p class="text-slate-500">처음 연결할 때 설정을 저장한 후 GitHub에서 불러오거나 현재 데이터를 업로드하세요. 충돌 시에도 이곳에서 선택할 수 있습니다.</p>
-        <div>
-          <label class="block text-slate-500 mb-1">팀 메신저 웹훅 URL (선택)</label>
-          <input id="webhookUrlInput" type="password" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2" />
-          <p class="mt-1 text-slate-500">설정한 기기에서 일정·장소·음료 확정 및 투표 시작/종료 시 알림을 보냅니다.</p>
+        <div class="space-y-3">
+          <h4 class="text-slate-800">그룹별 Google Chat 웹훅</h4>
+          <div>
+            <label for="chatInformationUrl" class="block text-slate-500 mb-1">기준정보관리팀 웹훅 URL</label>
+            <input id="chatInformationUrl" type="password" autocomplete="new-password" placeholder="https://chat.googleapis.com/..." class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            <p id="chatInformationStatus" class="mt-1 text-slate-500" role="status"></p>
+            <button type="button" onclick="clearChatConfig('information')" class="text-slate-500 underline">기준정보관리팀 주소 삭제</button>
+          </div>
+          <div>
+            <label for="chatLeadersUrl" class="block text-slate-500 mb-1">리더그룹 웹훅 URL</label>
+            <input id="chatLeadersUrl" type="password" autocomplete="new-password" placeholder="https://chat.googleapis.com/..." class="w-full rounded-xl border border-slate-200 px-3 py-2" />
+            <p id="chatLeadersStatus" class="mt-1 text-slate-500" role="status"></p>
+            <button type="button" onclick="clearChatConfig('leaders')" class="text-slate-500 underline">리더그룹 주소 삭제</button>
+          </div>
+          <p class="text-slate-500">주소는 서버에 저장됩니다. 변경할 주소만 입력하세요. 선택한 그룹의 음료 주문 확정 시 해당 Google Chat으로 전송합니다.</p>
         </div>
-        <div>
-          <label class="block text-slate-500 mb-1">웹훅 중계 주소 (선택)</label>
+        <div id="legacyRelaySettings">
+          <label class="block text-slate-500 mb-1">로컬 웹훅 중계 주소 (선택)</label>
           <input id="webhookRelayInput" type="password" placeholder="https://..." class="w-full rounded-xl border border-slate-200 px-3 py-2" />
           <p class="mt-1 text-slate-500">직접 전송이 차단되면 자체 중계 주소를 사용하세요. 중계 주소는 POST 요청의 JSON text 필드를 받아 메신저로 전달해야 합니다.</p>
         </div>
-        <p class="text-slate-500">토큰과 웹훅 URL은 이 브라우저에만 저장합니다. GitHub에는 팀 데이터만 전송합니다.</p>
+        <p class="text-slate-500">GitHub 토큰은 이 브라우저에만 저장합니다. Google Chat 주소는 GitHub에 공개하지 않습니다.</p>
       </div>
       <div class="flex flex-wrap justify-end gap-2 pt-2">
         <button type="button" onclick="pullGithubManually()" class="rounded-xl border border-slate-200 px-3 py-2 text-xs font-bold text-slate-700">GitHub에서 불러오기</button>
@@ -1710,6 +1722,7 @@
       state.drinkOrders.push({
         id: 'd_' + Date.now(),
         memberId: state.currentMemberId,
+        groupId: state.memberGroupId || 'information',
         cafeId: state.selectedCafeId,
         menu,
         temp: state.drinkTemp,
@@ -1733,27 +1746,38 @@
     }
 
     function resetDrinkOrders() {
-      state.drinkOrders = [];
+      state.drinkOrders = state.drinkOrders.filter(o => drinkGroup(o) !== state.memberGroupId);
       invalidateDrinkConfirmation();
       saveState();
       renderDrinkOrdersList();
       renderTopSummaries();
-      showToast('모든 음료 주문을 초기화했습니다.');
+      showToast('선택한 그룹의 음료 주문을 초기화했습니다.');
     }
 
+    function drinkGroup(order) {
+      return order.groupId || (order.memberId && !MEMBER_GROUPS[0].members.includes(order.memberId) ? 'leaders' : 'information');
+    }
+    function groupDrinkOrders() {
+      return (state.drinkOrders || []).filter(o => drinkGroup(o) === (state.memberGroupId || 'information'));
+    }
     function confirmDrinkOrders() {
-      if (!state.drinkOrders.length) return showToast('확정할 음료 주문이 없습니다.');
-      const summary = state.drinkOrders.map(o => `${getMemberName(o.memberId).split(' ')[0]}:${o.menu}(${o.temp})`).join(', ');
+      const orders = groupDrinkOrders();
+      if (!orders.length) return showToast('확정할 음료 주문이 없습니다.');
+      const group = MEMBER_GROUPS.find(g => g.id === state.memberGroupId) || MEMBER_GROUPS[0];
+      const summary = orders.map(o => `${getMemberName(o.memberId).split(' ')[0]} · ${CAFE_BRANDS[o.cafeId]?.name || o.cafeId} · ${o.menu} · ${o.temp} · ${o.size}`).join('\n');
       state.confirmationEvents ||= {};
-      state.confirmationEvents.drinks = {
-        id: newConfirmationId(), at: Date.now(), count: state.drinkOrders.length,
-        menus: [...new Set(state.drinkOrders.map(o => o.menu))]
+      state.confirmationEvents.drinksByGroup ||= {};
+      state.confirmationEvents.drinksByGroup[group.id] = {
+        id: newConfirmationId(), at: Date.now(), count: orders.length,
+        menus: [...new Set(orders.map(o => o.menu))]
       };
-      addHistoryEntry('음료확정', `음료 주문 확정 (${state.drinkOrders.length}잔)`, summary);
+      const title = `${group.name} 음료 주문 확정 (${orders.length}잔)`;
+      addHistoryEntry('음료확정', title, summary, false);
       saveState();
       renderHistoryLogs();
       renderTopSummaries();
       showToast('음료 주문이 이력관리에 확정되었습니다.');
+      sendConfirmationWebhook(title, summary, group.id);
     }
 
     function renderDrinksView() {
@@ -1797,7 +1821,7 @@
       const list = document.getElementById('drinkOrdersList');
       const countEl = document.getElementById('drinkOrderCountText');
       const summaryEl = document.getElementById('drinkSummaryByMenu');
-      const orders = state.drinkOrders || [];
+      const orders = groupDrinkOrders();
       if (countEl) countEl.textContent = String(orders.length);
 
       if (list) {
@@ -1834,7 +1858,7 @@
     }
 
     // 이력관리
-    function addHistoryEntry(category, title, summary) {
+    function addHistoryEntry(category, title, summary, notify = true) {
       const now = new Date();
       state.historyLogs.unshift({
         id: 'h_' + Date.now() + '_' + Math.random().toString(36).slice(2, 5),
@@ -1845,7 +1869,7 @@
         summary,
         confirmedBy: getMemberName(state.currentMemberId)
       });
-      sendConfirmationWebhook(title, summary);
+      if (notify) sendConfirmationWebhook(title, summary);
     }
 
     function clearHistoryLogs() {
@@ -2401,15 +2425,56 @@
       if (confirm('현재 브라우저의 팀 데이터로 GitHub 데이터를 덮어쓸까요?')) runGithubSync('push');
     }
 
-    async function sendConfirmationWebhook(title, summary) {
-      const destination = state.webhookRelayUrl || state.webhookUrl;
+    const CHAT_FIELDS = {
+      information: ['chatInformationUrl', 'chatInformationStatus'],
+      leaders: ['chatLeadersUrl', 'chatLeadersStatus']
+    };
+    function validChatUrl(value) {
+      try {
+        const url = new URL(value);
+        return url.protocol === 'https:' && url.hostname === 'chat.googleapis.com' && !url.port &&
+          !url.username && !url.password && !url.hash && /^\/v1\/spaces\/[^/]+\/messages$/.test(url.pathname) &&
+          !!url.searchParams.get('key') && !!url.searchParams.get('token');
+      } catch { return false; }
+    }
+    async function chatConfig(group, update = false, url = '') {
+      if (cloudMode) return window.JjiimCloud.chat({ action: 'config', group, update, ...(update ? { url } : {}) });
+      state.chatWebhooks ||= {};
+      if (update) { state.chatWebhooks[group] = url; saveState(); }
+      return { configured: !!state.chatWebhooks[group] };
+    }
+    async function refreshChatStatuses() {
+      for (const [group, [input, status]] of Object.entries(CHAT_FIELDS)) {
+        document.getElementById(input).value = '';
+        const label = document.getElementById(status);
+        label.textContent = '설정 확인 중';
+        try { label.textContent = (await chatConfig(group)).configured ? '등록됨 · 변경 시 새 주소 입력' : '미등록'; }
+        catch { label.textContent = '설정 확인 실패 · Supabase 웹훅 설정을 확인하세요.'; }
+      }
+    }
+    async function clearChatConfig(group) {
+      if (!CHAT_FIELDS[group] || !confirm('이 그룹의 Google Chat 웹훅 주소를 삭제할까요?')) return;
+      try { await chatConfig(group, true, ''); await refreshChatStatuses(); showToast('웹훅 주소를 삭제했습니다.'); }
+      catch { showToast('웹훅 주소를 삭제하지 못했습니다.'); }
+    }
+    async function sendConfirmationWebhook(title, summary, group = state.memberGroupId || 'information') {
+      const text = '[JJIIM] ' + title + '\n' + summary;
+      if (cloudMode) {
+        try {
+          const result = await window.JjiimCloud.chat({ action: 'send', group, text });
+          if (result.sent) showToast('Google Chat으로 알림을 보냈습니다.');
+          else if (title.includes('음료 주문 확정')) showToast('주문은 확정됐습니다. 그룹 웹훅을 먼저 등록해주세요.');
+        } catch { showToast('주문 또는 기록은 저장됐지만 Google Chat 전송에 실패했습니다.'); }
+        return;
+      }
+      const destination = state.chatWebhooks?.[group] || (group === 'information' ? state.webhookRelayUrl || state.webhookUrl : '');
       if (!destination) return;
       try {
         const url = new URL(destination);
         if (url.protocol !== 'https:') throw new Error('HTTPS required');
         const response = await fetch(url.href, {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ text: '[JJIIM] ' + title + '\n' + summary }),
+          body: JSON.stringify({ text }),
           credentials: 'omit', referrerPolicy: 'no-referrer'
         });
         if (!response.ok) throw new Error('Webhook failed');
@@ -2425,7 +2490,8 @@
       document.getElementById('ghBranchInput').value = state.github.branch || 'main';
       document.getElementById('ghTokenInput').value = state.github.token || '';
       document.getElementById('ghSyncEnabled').checked = !!state.github.enabled;
-      document.getElementById('webhookUrlInput').value = state.webhookUrl || '';
+      refreshChatStatuses();
+      document.getElementById('legacyRelaySettings').hidden = cloudMode;
       document.getElementById('webhookRelayInput').value = state.webhookRelayUrl || '';
       setSyncStatus(syncStatus);
       const m = document.getElementById('githubModal');
@@ -2439,16 +2505,23 @@
       m.classList.remove('flex');
     }
 
-    function saveGithubConfig() {
+    async function saveGithubConfig() {
       if (syncBusy) return showToast('동기화가 끝난 후 설정을 저장해주세요.');
-      const webhookUrl = document.getElementById('webhookUrlInput').value.trim();
       const relayUrl = document.getElementById('webhookRelayInput').value.trim();
-      for (const url of [webhookUrl, relayUrl]) {
+      const chatUpdates = Object.entries(CHAT_FIELDS).map(([group, [input]]) => [group, document.getElementById(input).value.trim()]).filter(([, url]) => url);
+      if (chatUpdates.some(([, url]) => !validChatUrl(url))) return showToast('올바른 Google Chat 웹훅 URL을 입력해주세요.');
+      for (const url of cloudMode ? [] : [relayUrl]) {
         if (!url) continue;
         try {
           if (new URL(url).protocol !== 'https:') throw new Error();
         } catch (e) { return showToast('웹훅과 중계 주소는 올바른 HTTPS 주소여야 합니다.'); }
       }
+      try {
+        for (const [group, url] of chatUpdates) {
+          await chatConfig(group, true, url);
+          document.getElementById(CHAT_FIELDS[group][0]).value = '';
+        }
+      } catch { return showToast('웹훅 저장 실패 · Supabase 웹훅 기능 설정을 확인해주세요.'); }
       state.github = {
         owner: document.getElementById('ghOwnerInput')?.value.trim() || 'Haru7612',
         repo: document.getElementById('ghRepoInput')?.value.trim() || 'jjiim',
@@ -2456,7 +2529,6 @@
         token: document.getElementById('ghTokenInput')?.value.trim() || '',
         enabled: document.getElementById('ghSyncEnabled').checked
       };
-      state.webhookUrl = webhookUrl;
       state.webhookRelayUrl = relayUrl;
       saveState();
       initGithubSync();
@@ -2488,7 +2560,9 @@
     }
 
     function invalidateDrinkConfirmation() {
-      if (state.confirmationEvents?.drinks) delete state.confirmationEvents.drinks;
+      const group = state.memberGroupId || 'information';
+      if (state.confirmationEvents?.drinksByGroup) delete state.confirmationEvents.drinksByGroup[group];
+      if (group === 'information' && state.confirmationEvents?.drinks) delete state.confirmationEvents.drinks;
     }
 
     function getLeadingSchedules() {
@@ -2532,7 +2606,9 @@
       const votingStarted = !!state.voteSchedule?.startedAt;
       const schedules = getLeadingSchedules();
       const places = getLeadingPlaces();
-      const events = state.confirmationEvents || {};
+      const storedEvents = state.confirmationEvents || {};
+      const group = state.memberGroupId || 'information';
+      const events = { ...storedEvents, drinks: storedEvents.drinksByGroup?.[group] || (group === 'information' ? storedEvents.drinks : null) };
       const scheduleText = document.getElementById('summaryScheduleText');
       const scheduleStatus = document.getElementById('summaryScheduleStatus');
       if (scheduleText) {
@@ -2552,11 +2628,12 @@
       }
       const drinkCount = document.getElementById('summaryDrinkCount');
       const drinkText = document.getElementById('summaryDrinkText');
-      if (drinkCount) drinkCount.textContent = (events.drinks && state.drinkOrders.length ? '확정 · ' : '') + state.drinkOrders.length + '잔';
+      const orders = groupDrinkOrders();
+      if (drinkCount) drinkCount.textContent = (events.drinks && orders.length ? '확정 · ' : '') + orders.length + '잔';
       if (drinkText) {
-        drinkText.hidden = !state.drinkOrders.length;
-        drinkText.textContent = state.drinkOrders.length
-          ? state.drinkOrders.slice(0, 2).map(o => `${o.menu}(${o.temp})`).join(', ')
+        drinkText.hidden = !orders.length;
+        drinkText.textContent = orders.length
+          ? orders.slice(0, 2).map(o => `${o.menu}(${o.temp})`).join(', ')
           : '브랜드별 주문 현황';
       }
       renderConfirmationMotion(events);
