@@ -374,6 +374,52 @@
       .schedule-insights { padding: 12px; }
     }
   </style>
+  <style>
+    [hidden] { display: none !important; }
+    .team-bar {
+      display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 10px;
+      padding: 12px 15px; border: 1px solid #cbded5; border-radius: 13px; background: #fff;
+      color: #29473d; font-size: 13px;
+    }
+    .team-bar p { margin: 0; line-height: 1.5; }
+    .team-bar-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+    .team-bar button, .team-bar a, .team-dialog button {
+      border: 1px solid #c4d6cb; border-radius: 9px; background: #f4f8f4;
+      padding: 7px 11px; color: #204c3c; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .team-dialog {
+      width: min(420px, calc(100% - 28px)); border: 1px solid #cbded5; border-radius: 18px;
+      background: #fff; color: #203632; padding: 24px; margin: auto; box-shadow: 0 16px 50px #102d2b30;
+    }
+    .team-dialog::backdrop { background: #102d2b80; }
+    .team-dialog h2 { font-size: 21px; font-weight: 700; margin-bottom: 8px; }
+    .team-dialog p { font-size: 14px; color: #526a64; margin-bottom: 12px; }
+    .team-dialog input { width: 100%; border: 1px solid #cbded5; border-radius: 9px; padding: 10px; }
+    .team-dialog button { margin-top: 10px; background: #08796c; color: white; border: 0; }
+    .summary-card #summaryScheduleText { white-space: pre-line; font-size: 14px; line-height: 1.55; }
+    .summary-grid .summary-card.is-confirmed {
+      background: #e3f2e8; box-shadow: inset 0 3px 0 #3d9072;
+    }
+    .summary-grid .summary-card.confirmation-pulse {
+      animation: confirmation-reveal .85s ease-out;
+    }
+    @keyframes confirmation-reveal {
+      0% { background: #bce8d2; transform: translateY(3px); box-shadow: inset 0 0 0 3px #65ad91; }
+      55% { background: #d0ecda; }
+      100% { background: #e3f2e8; transform: translateY(0); box-shadow: inset 0 3px 0 #3d9072; }
+    }
+    .vote-countdown-position[hidden] { display: none !important; }
+    .summary-grid { grid-template-columns: repeat(var(--summary-count, 3), minmax(0, 1fr)); }
+    .summary-grid .summary-card + .summary-card { border-left: 0; border-top: 0; }
+    .summary-grid .summary-card:not([hidden]) ~ .summary-card:not([hidden]) { border-left: 1px solid var(--board-line); }
+    @media (max-width: 640px) {
+      .summary-grid { grid-template-columns: 1fr; }
+      .summary-grid .summary-card:not([hidden]) ~ .summary-card:not([hidden]) { border-left: 0; border-top: 1px solid var(--board-line); }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      .summary-grid .summary-card.confirmation-pulse { animation: none; }
+    }
+  </style>
 </head>
 <body class="min-h-screen antialiased">
   <!-- 상단 헤더 -->
@@ -413,6 +459,18 @@
   </header>
 
   <main class="dashboard mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <section id="teamModeBar" class="team-bar" hidden aria-label="팀 공유 상태">
+      <p id="teamModeMessage" role="status"></p>
+      <div class="team-bar-actions">
+        <button id="teamExportButton" type="button" onclick="exportMyTeamData()">기존 기록 내보내기</button>
+        <button id="teamImportButton" type="button" onclick="document.getElementById('teamImportFile').click()" hidden>내 기록 가져오기</button>
+        <a id="teamMigrationLink" href="/migrate" target="_blank" rel="noopener" hidden>기존 화면 기록 옮기기</a>
+        <input id="teamImportFile" type="file" accept=".json,application/json" onchange="importMyTeamData(this)" hidden />
+        <button id="teamConflictButton" type="button" onclick="resolveTeamConflict()" hidden>충돌 해결</button>
+        <button id="teamDiscardButton" type="button" onclick="discardTeamChanges()" hidden>서버 내용 사용</button>
+        <button id="teamConnectButton" type="button" onclick="openTeamLogin()" hidden>팀 연결</button>
+      </div>
+    </section>
     <div class="dashboard-intro">
       <div>
         <div class="intro-kicker">기준정보관리팀 · 회식 운영</div>
@@ -430,30 +488,30 @@
       </div>
     </div>
 
-    <section class="summary-grid grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="진행 현황">
-      <button type="button" onclick="switchTab('schedule')" class="summary-card glass-panel">
+    <section id="dashboardSummary" class="summary-grid grid grid-cols-1 gap-3 sm:grid-cols-3" aria-label="진행 현황">
+      <button type="button" data-summary="schedule" onclick="switchTab('schedule')" class="summary-card glass-panel">
         <span class="summary-head">
           <span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg></span>
           <span class="summary-title">회식 일정</span>
-          <span id="summaryScheduleStatus" class="rounded-full bg-teal-50 text-teal-700 px-2 py-0.5 font-bold">진행중</span>
+          <span id="summaryScheduleStatus" class="rounded-full bg-teal-50 text-teal-700 px-2 py-0.5 font-bold" hidden>진행중</span>
         </span>
-        <span id="summaryScheduleText">기준일자별 참석(O) / 불참(X)</span>
+        <span id="summaryScheduleText">투표 대기중</span>
       </button>
-      <button type="button" onclick="switchTab('places')" class="summary-card glass-panel">
+      <button type="button" data-summary="places" onclick="switchTab('places')" class="summary-card glass-panel">
         <span class="summary-head">
           <span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg></span>
           <span class="summary-title">회식 장소 투표</span>
-          <span id="summaryPlaceCountdown" class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 font-bold">D-0일 00:00:00</span>
+          <span id="summaryPlaceCountdown" class="rounded-full bg-amber-50 text-amber-700 px-2 py-0.5 font-bold" hidden>대기</span>
         </span>
-        <span id="summaryPlaceText">1위 후보 집계 중</span>
+        <span id="summaryPlaceText">투표 대기중</span>
       </button>
-      <button type="button" onclick="switchTab('drinks')" class="summary-card glass-panel">
+      <button type="button" data-summary="drinks" onclick="switchTab('drinks')" class="summary-card glass-panel">
         <span class="summary-head">
           <span class="summary-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg></span>
           <span class="summary-title">카페 음료 주문</span>
           <span id="summaryDrinkCount" class="rounded-full bg-emerald-50 text-emerald-700 px-2 py-0.5 font-bold">0잔</span>
         </span>
-        <span id="summaryDrinkText">브랜드별 주문 현황</span>
+        <span id="summaryDrinkText" hidden>브랜드별 주문 현황</span>
       </button>
     </section>
 
@@ -476,7 +534,7 @@
               <option value="4" selected>4주차</option>
             </select>
             <button type="button" onclick="confirmSchedule()" class="rounded-xl bg-teal-600 px-3.5 py-1.5 text-xs font-bold text-white hover:bg-teal-700 cursor-pointer">일정 확정</button>
-            <button type="button" onclick="resetScheduleVotes()" title="모든 날짜의 참석·불참 표시 초기화" class="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">투표 초기화</button>
+            <button type="button" onclick="resetScheduleVotes()" title="일정 참석 표시와 장소 투표 초기화" class="rounded-xl border border-slate-300 bg-white px-3.5 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">투표 초기화</button>
           </div>
         </div>
 
@@ -488,7 +546,7 @@
             <span class="text-xs font-bold text-slate-400">~</span>
             <input id="voteEndDate" type="date" onchange="syncVoteScheduleDates()" class="rounded-xl border border-slate-200 bg-white px-2.5 py-1 text-xs font-bold" />
           </div>
-          <div class="vote-countdown-position">
+          <div class="vote-countdown-position" hidden>
             <span id="voteCountdownBadge" class="text-xs font-bold">D-0일 00:00:00</span>
           </div>
           <div class="flex items-center gap-2">
@@ -521,7 +579,7 @@
               <h2 class="text-base font-black text-slate-900">회식장소 후보 & 투표 (1인 1식당)</h2>
               <span id="placeVoteStatusBadge" class="rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">진행중</span>
             </div>
-            <p class="mt-0.5 text-xs font-bold text-slate-500">투표일정 연동: <span id="placeVotePeriodText">-</span> · <span id="placeVoteCountdownText">D-0일 00:00:00</span></p>
+            <p class="mt-0.5 text-xs font-bold text-slate-500">투표일정 연동: <span id="placeVotePeriodText">-</span> · <span id="placeVoteCountdownText">대기</span></p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
             <button type="button" onclick="openPlaceModal()" class="rounded-xl bg-slate-900 px-3.5 py-2 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">+ 후보추가</button>
@@ -616,6 +674,16 @@
       </div>
     </section>
   </main>
+
+  <dialog id="teamLoginDialog" class="team-dialog">
+    <form onsubmit="event.preventDefault(); connectTeam();">
+      <h2>팀 공유 연결</h2>
+      <p>관리자에게 받은 팀 접속 코드를 입력하세요.</p>
+      <input id="teamCodeInput" type="password" autocomplete="current-password" placeholder="팀 접속 코드" required />
+      <p id="teamLoginError" role="alert"></p>
+      <button type="submit">팀 연결</button>
+    </form>
+  </dialog>
 
   <!-- 회식장소 후보추가/수정 모달 -->
   <div id="placeModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-950/50 p-4 backdrop-blur-sm">
@@ -722,6 +790,177 @@
   <div id="toastBox" class="pointer-events-none fixed bottom-5 right-5 z-50 hidden rounded-2xl bg-slate-900 px-4 py-2.5 text-xs font-black text-white shadow-xl"></div>
 
   <script>
+// Supabase Project URL과 publishable key만 입력하세요. secret/service_role 키는 금지합니다.
+window.JJIIM_CLOUD_CONFIG = {
+  url: 'https://ybjalmtzkhxxwyymbesv.supabase.co',
+  publishableKey: 'sb_publishable_TFrIFS5T-PsJZd5AduJGxA_ZS6S9QmY'
+};
+
+</script>
+  <script>
+// Shared three-way merge rules from team-server.js.
+(() => {
+function canonical(v) {
+  if (Array.isArray(v)) return '[' + v.map(canonical).join(',') + ']';
+  if (v && typeof v === 'object') return '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + canonical(v[k])).join(',') + '}';
+  return JSON.stringify(v);
+}
+const equal = (a, b) => canonical(a) === canonical(b);
+const object = v => v !== null && typeof v === 'object' && !Array.isArray(v);
+function merge(base, local, remote, at = '', preferLocal = false) {
+  if (equal(local, base)) return remote;
+  if (equal(remote, base) || equal(local, remote)) return local;
+  if (object(local) && object(remote) && (object(base) || base === undefined)) {
+    const result = {};
+    for (const k of new Set([...Object.keys(base || {}), ...Object.keys(remote), ...Object.keys(local)])) {
+      if (['__proto__', 'constructor', 'prototype'].includes(k)) continue;
+      const v = merge(base?.[k], local[k], remote[k], at + '.' + k, preferLocal);
+      if (v !== undefined) result[k] = v;
+    }
+    return result;
+  }
+  if (Array.isArray(local) && Array.isArray(remote) && (Array.isArray(base) || base === undefined)) {
+    const before = base || [];
+    const all = [...before, ...remote, ...local];
+    if (all.every(v => typeof v === 'string')) {
+      return [...new Set([...remote, ...local])].filter(v => {
+        const was = before.includes(v), l = local.includes(v), r = remote.includes(v);
+        return l === was ? r : l;
+      });
+    }
+    if (all.every(v => object(v) && typeof v.id === 'string')) {
+      const maps = [before, local, remote].map(arr => new Map(arr.map(v => [v.id, v])));
+      return [...new Set([...remote, ...local].map(v => v.id))].map(id =>
+        merge(maps[0].get(id), maps[1].get(id), maps[2].get(id), at + '[' + id + ']', preferLocal)
+      ).filter(v => v !== undefined);
+    }
+  }
+  if (preferLocal) return local;
+  const error = new Error('Concurrent change');
+  error.conflict = true;
+  error.path = at;
+  throw error;
+}
+function checkPlaceVotes(data, local, preferLocal) {
+  const seen = new Map();
+  for (const place of data.places || []) {
+    if (!Array.isArray(place.votes)) continue;
+    for (const member of place.votes) {
+      if (!seen.has(member)) { seen.set(member, place.id); continue; }
+      if (!preferLocal) {
+        const e = new Error('Concurrent place vote'); e.conflict = true; e.path = '.places.votes'; throw e;
+      }
+      const chosen = (local.places || []).find(p => (p.votes || []).includes(member))?.id || seen.get(member);
+      for (const p of data.places) if (p.id !== chosen && Array.isArray(p.votes)) p.votes = p.votes.filter(v => v !== member);
+      seen.set(member, chosen);
+    }
+  }
+}
+
+window.JjiimMerge = { merge, checkPlaceVotes };
+})();
+
+</script>
+  <script>
+// Supabase REST transport. Only the public publishable key belongs in the browser.
+(() => {
+  const config = window.JJIIM_CLOUD_CONFIG || {};
+  const url = (config.url || '').replace(/\/$/, '');
+  const key = config.publishableKey || '';
+  const enabled = /^https:\/\/[a-z0-9-]+\.supabase\.co$/i.test(url) && !!key;
+  const storageKey = 'JJIIM_CLOUD_SESSION_V1:' + url;
+  let session, refreshing, joinedCode = '';
+  function failure(message, status) {
+    const e = new Error(message); e.status = status; return e;
+  }
+  async function request(path, body, token) {
+    const response = await fetch(url + path, {
+      method: 'POST', headers: { apikey: key, 'Content-Type': 'application/json', ...(token ? { Authorization: 'Bearer ' + token } : {}) },
+      body: JSON.stringify(body || {}), cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'
+    });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw failure(data.message || data.msg || '클라우드 요청에 실패했습니다.', response.status);
+    return data;
+  }
+  function remember(s) {
+    session = { access_token: s.access_token, refresh_token: s.refresh_token, expires_at: s.expires_at || Math.floor(Date.now() / 1000) + (s.expires_in || 3600) };
+    try { localStorage.setItem(storageKey, JSON.stringify(session)); } catch (e) {}
+    return session.access_token;
+  }
+  async function access() {
+    if (!session) {
+      try { session = JSON.parse(localStorage.getItem(storageKey) || 'null'); } catch (e) {}
+    }
+    if (session?.access_token && session.expires_at > Date.now() / 1000 + 60) return session.access_token;
+    if (!refreshing) refreshing = (async () => {
+      if (session?.refresh_token) {
+        try { return remember(await request('/auth/v1/token?grant_type=refresh_token', { refresh_token: session.refresh_token })); }
+        catch (e) { if (![400, 401, 403].includes(e.status)) throw e; session = null; }
+      }
+      return remember(await request('/auth/v1/signup', {}));
+    })().finally(() => { refreshing = null; });
+    return refreshing;
+  }
+  async function rpc(name, args) {
+    try { return await request('/rest/v1/rpc/' + name, args, await access()); }
+    catch (e) {
+      if (name === 'jjiim_join' || !joinedCode || ![401, 403].includes(e.status)) throw e;
+      const joined = await request('/rest/v1/rpc/jjiim_join', { p_code: joinedCode }, await access());
+      if (!joined) throw e;
+      return request('/rest/v1/rpc/' + name, args, await access());
+    }
+  }
+  async function write(base, local, resolve) {
+    let current = await rpc('jjiim_read');
+    let candidate = structuredClone(local);
+    for (let attempt = 0; attempt < 5; attempt++) {
+      if (current.revision !== base.revision) {
+        try {
+          candidate = window.JjiimMerge.merge(base.data, candidate, current.data, '', resolve === 'local');
+          window.JjiimMerge.checkPlaceVotes(candidate, local, resolve === 'local');
+        } catch (e) { throw failure('같은 항목이 동시에 변경되었습니다.', 409); }
+      }
+      const result = await rpc('jjiim_write', { p_revision: current.revision, p_data: candidate });
+      if (!result.conflict) return result;
+      base = current; current = await rpc('jjiim_read');
+    }
+    throw failure('동시 수정이 많습니다. 다시 시도해주세요.', 409);
+  }
+  async function importMember(body) {
+    const current = await rpc('jjiim_read');
+    const data = structuredClone(current.data), member = body.memberId;
+    if (!/^m[1-6]$/.test(member)) throw failure('팀원을 확인해주세요.', 400);
+    for (const [date, ids] of Object.entries(body.data.unavailableDates || {})) {
+      if (ids.includes(member)) data.unavailableDates[date] = [...new Set([...(data.unavailableDates[date] || []), member])];
+    }
+    if (!data.places.some(p => (p.votes || []).includes(member))) {
+      const voted = (body.data.places || []).find(p => (p.votes || []).includes(member));
+      if (voted) {
+        let target = data.places.find(p => p.id === voted.id);
+        if (!target) { target = { ...voted, votes: [] }; data.places.push(target); }
+        target.votes = [...(target.votes || []), member];
+      }
+    }
+    for (const order of body.data.drinkOrders || []) {
+      if (order.memberId === member && !data.drinkOrders.some(o => o.id === order.id)) data.drinkOrders.push(order);
+    }
+    return write(current, data, '');
+  }
+  window.JjiimCloud = {
+    enabled,
+    join: async code => {
+      if (!await rpc('jjiim_join', { p_code: code })) throw failure('접속 코드가 올바르지 않습니다.', 401);
+      joinedCode = code;
+    },
+    read: () => rpc('jjiim_read'),
+    check: revision => rpc('jjiim_check', { p_since: revision }),
+    write: (baseData, data, resolve, revision) => write({ data: baseData, revision }, data, resolve),
+    importMember
+  };
+})();
+
+</script>
+  <script>
     const STORAGE_KEY = 'JJIIM_DASHBOARD_V1';
     const MEMBERS = [
       { id: 'm1', name: '박상일', role: '팀장' },
@@ -798,7 +1037,7 @@
       scheduleBaseDate: todayStr,
       weekRange: 4,
       unavailableDates: {},
-      voteSchedule: { start: todayStr, end: plus7Str, active: true },
+      voteSchedule: { start: todayStr, end: plus7Str, active: false, startedAt: null },
       places: [
         {
           id: 'p1',
@@ -832,6 +1071,7 @@
       drinkTemp: 'ICE',
       drinkOrders: [],
       historyLogs: [],
+      confirmationEvents: {},
       github: { owner: 'Haru7612', repo: 'jjiim', branch: 'main', token: '' }
     };
 
@@ -875,6 +1115,7 @@
         console.warn(e);
       }
       noteSharedChange();
+      noteTeamChange();
     }
 
     function getMemberName(id) {
@@ -945,20 +1186,26 @@
       if (idx >= 0) list.splice(idx, 1);
       else list.push(memberId);
       state.unavailableDates[dateStr] = list;
-      saveState();
-      renderScheduleMatrix();
-    }
-
-    function resetScheduleVotes() {
-      if (!Object.values(state.unavailableDates).some(list => Array.isArray(list) && list.length)) {
-        return showToast('초기화할 참석·불참 표시가 없습니다.');
-      }
-      if (!confirm('모든 날짜의 참석·불참 표시를 초기화할까요?')) return;
-      state.unavailableDates = {};
+      invalidateVoteConfirmation();
       saveState();
       renderScheduleMatrix();
       renderTopSummaries();
-      showToast('회식일정 투표를 초기화했습니다.');
+    }
+
+    function resetScheduleVotes() {
+      if (!confirm('일정 참석·불참 표시와 회식장소 투표를 모두 초기화할까요?')) return;
+      state.unavailableDates = {};
+      state.places = state.places.map(place => ({ ...place, votes: [] }));
+      state.voteSchedule.active = false;
+      state.voteSchedule.startedAt = null;
+      focusedScheduleDate = '';
+      invalidateVoteConfirmation();
+      saveState();
+      renderCountdown();
+      renderScheduleMatrix();
+      renderPlacesGrid();
+      renderTopSummaries();
+      showToast('회식일정과 회식장소 투표를 초기화했습니다.');
     }
 
     let focusedScheduleDate = '';
@@ -1072,21 +1319,38 @@
 
     function startVoteSchedule() {
       syncVoteScheduleDates();
+      if (!state.voteSchedule.end || new Date(state.voteSchedule.end + 'T23:59:59').getTime() <= Date.now()) {
+        return showToast('투표 종료일을 확인해주세요.');
+      }
       state.voteSchedule.active = true;
+      state.voteSchedule.startedAt = Date.now();
+      invalidateVoteConfirmation();
       addHistoryEntry('투표시작', '회식장소 투표 시작', `${state.voteSchedule.start} ~ ${state.voteSchedule.end}`);
       saveState();
       renderCountdown();
       renderHistoryLogs();
+      renderTopSummaries();
       showToast('투표가 시작되었습니다. (회식장소 탭과 연동됨)');
     }
 
     function endVoteSchedule() {
       syncVoteScheduleDates();
       state.voteSchedule.active = false;
-      addHistoryEntry('투표종료', '회식장소 투표 종료', `${state.voteSchedule.start} ~ ${state.voteSchedule.end}`);
+      const schedule = getLeadingSchedules();
+      const places = getLeadingPlaces();
+      state.confirmationEvents ||= {};
+      state.confirmationEvents.vote = {
+        id: newConfirmationId(), at: Date.now(),
+        schedule: schedule.map(d => ({ ymd: d.ymd, label: d.label, count: d.available })),
+        places: places.map(p => ({ id: p.id, name: p.name, votes: p.votes?.length || 0 }))
+      };
+      const result = '1위 일정 ' + (schedule.map(d => d.label).join(', ') || '없음') +
+        ' · 1위 장소 ' + (places.map(p => p.name).join(', ') || '투표 없음');
+      addHistoryEntry('투표종료', '회식 투표 종료 및 확정', result);
       saveState();
       renderCountdown();
       renderHistoryLogs();
+      renderTopSummaries();
       showToast('투표가 종료되었습니다. (회식장소 탭과 연동됨)');
     }
 
@@ -1116,12 +1380,18 @@
       const statusBadge = document.getElementById('placeVoteStatusBadge');
       const countdownText = document.getElementById('placeVoteCountdownText');
       const summaryCountdown = document.getElementById('summaryPlaceCountdown');
+      if (summaryCountdown) summaryCountdown.hidden = !vs.startedAt;
+      const countdownPosition = badge?.closest('.vote-countdown-position');
+      const endTime = vs.end ? new Date(vs.end + 'T23:59:59').getTime() : 0;
+      const running = !!(vs.active && vs.startedAt && endTime > Date.now());
+      if (countdownPosition) countdownPosition.hidden = !running;
 
-      if (!vs.active || !vs.end) {
-        if (badge) badge.textContent = '종료됨';
-        if (statusBadge) statusBadge.textContent = '종료됨';
-        if (countdownText) countdownText.textContent = '종료됨';
-        if (summaryCountdown) summaryCountdown.textContent = '종료됨';
+      if (!running) {
+        const status = vs.startedAt || state.confirmationEvents?.vote ? '종료됨' : '대기';
+        if (badge) badge.textContent = '';
+        if (statusBadge) statusBadge.textContent = status;
+        if (countdownText) countdownText.textContent = status;
+        if (summaryCountdown) summaryCountdown.textContent = state.confirmationEvents?.vote?.places?.length ? '확정' : status;
         return;
       }
 
@@ -1150,6 +1420,7 @@
       } else {
         showToast(`"${target.name}" 투표를 취소했습니다.`);
       }
+      invalidateVoteConfirmation();
       saveState();
       renderPlacesGrid();
       renderTopSummaries();
@@ -1435,6 +1706,7 @@
         temp: state.drinkTemp,
         size
       });
+      invalidateDrinkConfirmation();
       const inp = document.getElementById('drinkMenuInput');
       if (inp) inp.value = '';
       saveState();
@@ -1445,14 +1717,15 @@
 
     function removeDrinkOrder(id) {
       state.drinkOrders = state.drinkOrders.filter(o => o.id !== id);
+      invalidateDrinkConfirmation();
       saveState();
       renderDrinkOrdersList();
       renderTopSummaries();
     }
 
     function resetDrinkOrders() {
-      if (!state.drinkOrders.length) return showToast('초기화할 주문이 없습니다.');
       state.drinkOrders = [];
+      invalidateDrinkConfirmation();
       saveState();
       renderDrinkOrdersList();
       renderTopSummaries();
@@ -1462,9 +1735,15 @@
     function confirmDrinkOrders() {
       if (!state.drinkOrders.length) return showToast('확정할 음료 주문이 없습니다.');
       const summary = state.drinkOrders.map(o => `${getMemberName(o.memberId).split(' ')[0]}:${o.menu}(${o.temp})`).join(', ');
+      state.confirmationEvents ||= {};
+      state.confirmationEvents.drinks = {
+        id: newConfirmationId(), at: Date.now(), count: state.drinkOrders.length,
+        menus: [...new Set(state.drinkOrders.map(o => o.menu))]
+      };
       addHistoryEntry('음료확정', `음료 주문 확정 (${state.drinkOrders.length}잔)`, summary);
       saveState();
       renderHistoryLogs();
+      renderTopSummaries();
       showToast('음료 주문이 이력관리에 확정되었습니다.');
     }
 
@@ -1591,6 +1870,286 @@
 
     // GitHub 모달 & 공유링크
     // Shared data excludes credentials, the webhook URL, and personal UI settings.
+    const TEAM_PENDING_KEY = 'JJIIM_TEAM_PENDING_V1';
+    let teamHosted = false, teamConnected = false, teamApplying = false, cloudMode = false;
+    let teamBusy = false, teamDirty = false, teamConflict = false;
+    let teamToken = '', teamBase = null, teamRevision = -1, teamFingerprint = '', teamTimer;
+    let teamWatchSupported = false, teamWatchStarted = false;
+
+    function teamBar(message) {
+      document.getElementById('teamModeBar').hidden = false;
+      document.getElementById('teamModeMessage').textContent = message;
+      document.getElementById('teamImportButton').hidden = !teamConnected;
+      document.getElementById('teamMigrationLink').hidden = !teamHosted;
+      document.getElementById('teamConnectButton').hidden = !teamHosted || teamConnected;
+      document.getElementById('teamConflictButton').hidden = !teamConflict;
+      document.getElementById('teamDiscardButton').hidden = !teamConflict;
+    }
+
+    async function teamRequest(route, body) {
+      if (cloudMode) {
+        if (route === '/api/import') return window.JjiimCloud.importMember(body);
+        if (body) return window.JjiimCloud.write(body.baseData, body.data, body.resolve, teamRevision);
+        if (route.startsWith('/api/team?since=')) return window.JjiimCloud.check(teamRevision);
+        return window.JjiimCloud.read();
+      }
+      const response = await fetch(route, {
+        method: body ? 'POST' : 'GET',
+        headers: { Authorization: 'Bearer ' + teamToken, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+        body: body ? JSON.stringify(body) : undefined, cache: 'no-store', credentials: 'omit', referrerPolicy: 'no-referrer'
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        const error = new Error(result.error || 'Team request failed');
+        error.status = response.status;
+        throw error;
+      }
+      return result;
+    }
+
+    function saveTeamPending() {
+      try {
+        if (teamDirty) localStorage.setItem(TEAM_PENDING_KEY, JSON.stringify({ baseData: teamBase, data: sharedData() }));
+        else localStorage.removeItem(TEAM_PENDING_KEY);
+      } catch (e) { console.warn('팀 변경 임시 저장 실패', e); }
+    }
+
+    function applyTeamSnapshot(data) {
+      teamApplying = true;
+      try {
+        applyGithubData(data);
+        teamFingerprint = fingerprint(sharedData());
+      } finally { teamApplying = false; }
+    }
+
+    function noteTeamChange() {
+      if (!teamConnected || teamApplying) return;
+      const next = fingerprint(sharedData());
+      if (next === teamFingerprint) return;
+      teamFingerprint = next;
+      teamDirty = true;
+      saveTeamPending();
+      if (!teamConflict) {
+        teamBar('변경 사항을 팀 서버에 저장하는 중입니다.');
+        clearTimeout(teamTimer);
+        teamTimer = setTimeout(() => pushTeamChanges(), 400);
+      }
+    }
+
+    function openTeamLogin() {
+      const dialog = document.getElementById('teamLoginDialog');
+      document.getElementById('teamLoginError').textContent = '';
+      if (!dialog.open) dialog.showModal();
+    }
+
+    async function connectTeam() {
+      const input = document.getElementById('teamCodeInput');
+      const error = document.getElementById('teamLoginError');
+      const candidate = input.value.trim() || teamToken;
+      if (!candidate) { error.textContent = '팀 접속 코드를 입력해주세요.'; return; }
+      teamToken = candidate;
+      try {
+        if (cloudMode) await window.JjiimCloud.join(candidate);
+        let snapshot = await teamRequest('/api/team');
+        if (!snapshot.data) {
+          if (!confirm('팀 서버에 현재 화면의 데이터를 처음 저장할까요?')) return;
+          snapshot = await teamRequest('/api/team', { baseData: null, data: sharedData() });
+        }
+        try { sessionStorage.setItem('JJIIM_TEAM_CODE_V1', teamToken); } catch (e) {}
+        teamConnected = true;
+        teamRevision = snapshot.revision;
+        let pending = null;
+        try { pending = JSON.parse(localStorage.getItem(TEAM_PENDING_KEY) || 'null'); } catch (e) {}
+        if (pending?.baseData && pending?.data) {
+          teamBase = pending.baseData;
+          applyTeamSnapshot(pending.data);
+          teamDirty = true;
+        } else {
+          teamBase = structuredClone(snapshot.data);
+          applyTeamSnapshot(snapshot.data);
+          teamDirty = false;
+        }
+        teamConflict = false;
+        input.value = '';
+        document.getElementById('teamLoginDialog').close();
+        setSyncStatus('팀 서버 연결됨');
+        teamBar('팀 공유 연결됨 · 투표와 주문이 모든 팀원에게 동기화됩니다.');
+        if (teamDirty) pushTeamChanges();
+        startTeamWatch();
+      } catch (e) {
+        teamToken = '';
+        error.textContent = e.status === 401 ? '접속 코드가 올바르지 않습니다.' :
+          e.status === 429 ? '잠시 후 다시 시도해주세요.' : '팀 서버에 연결하지 못했습니다.';
+      }
+    }
+
+    async function pushTeamChanges(resolve = '') {
+      if (!teamConnected || teamBusy || (teamConflict && !resolve) || !teamDirty) return;
+      teamBusy = true;
+      const sent = structuredClone(sharedData());
+      const sentPrint = fingerprint(sent);
+      try {
+        const result = await teamRequest('/api/team', { baseData: teamBase, data: sent, resolve });
+        teamRevision = result.revision;
+        teamConflict = false;
+        if (fingerprint(sharedData()) !== sentPrint) {
+          teamBase = sent;
+          teamDirty = true;
+          saveTeamPending();
+        } else {
+          teamBase = structuredClone(result.data);
+          teamDirty = false;
+          applyTeamSnapshot(result.data);
+          saveTeamPending();
+        }
+        setSyncStatus('팀 서버 연결됨');
+        teamBar(teamDirty ? '변경 사항을 팀 서버에 저장하는 중입니다.' : '팀 공유 연결됨 · 투표와 주문이 모든 팀원에게 동기화됩니다.');
+      } catch (e) {
+        if (e.status === 409) {
+          teamConflict = true;
+          teamBar('같은 항목이 동시에 변경되었습니다. 내 변경 적용 또는 서버 내용 사용을 선택해주세요.');
+          setSyncStatus('팀 데이터 충돌');
+        } else {
+          teamBar('변경 사항이 이 브라우저에 임시 저장되었습니다. 연결되면 다시 시도합니다.');
+          setSyncStatus('팀 서버 연결 확인 필요');
+        }
+      } finally {
+        teamBusy = false;
+        if (teamDirty && !teamConflict) clearTimeout(teamTimer), teamTimer = setTimeout(() => pushTeamChanges(), 4000);
+      }
+    }
+
+    async function pollTeam() {
+      if (!teamConnected || teamBusy || teamConflict || (cloudMode && document.hidden)) return;
+      if (teamDirty) return pushTeamChanges();
+      teamBusy = true;
+      try {
+        const result = await teamRequest(cloudMode ? '/api/team?since=' + teamRevision : '/api/team');
+        if (!teamDirty && result.data && result.revision !== teamRevision) {
+          teamRevision = result.revision;
+          teamBase = structuredClone(result.data);
+          applyTeamSnapshot(result.data);
+        }
+        setSyncStatus('팀 서버 연결됨');
+        teamBar('팀 공유 연결됨 · 투표와 주문이 모든 팀원에게 동기화됩니다.');
+      } catch (e) {
+        setSyncStatus('팀 서버 연결 확인 필요');
+        teamBar('팀 서버 연결이 끊겼습니다. 연결을 확인해주세요.');
+      } finally { teamBusy = false; }
+    }
+
+    const teamDelay = ms => new Promise(resolve => setTimeout(resolve, ms));
+    function startTeamWatch() {
+      if (!teamWatchSupported || teamWatchStarted) return;
+      teamWatchStarted = true;
+      (async () => {
+        while (teamConnected) {
+          if (teamBusy || teamDirty || teamConflict) {
+            if (teamDirty && !teamBusy && !teamConflict) await pushTeamChanges();
+            await teamDelay(500);
+            continue;
+          }
+          try {
+            const result = await teamRequest('/api/team?since=' + teamRevision + '&wait=20000');
+            if (!teamBusy && !teamDirty && result.data && result.revision !== teamRevision) {
+              teamRevision = result.revision;
+              teamBase = structuredClone(result.data);
+              applyTeamSnapshot(result.data);
+              setSyncStatus('팀 서버 연결됨');
+              teamBar('팀 공유 연결됨 · 변경 사항이 실시간으로 반영됩니다.');
+            }
+          } catch (e) {
+            setSyncStatus('팀 서버 연결 확인 필요');
+            teamBar('팀 서버 연결이 끊겼습니다. 연결되면 다시 시도합니다.');
+            await teamDelay(4000);
+          }
+        }
+        teamWatchStarted = false;
+      })();
+    }
+
+    function resolveTeamConflict() {
+      if (confirm('충돌한 항목에 내 변경을 적용할까요? 다른 항목의 팀 변경은 유지됩니다.')) pushTeamChanges('local');
+    }
+
+    async function discardTeamChanges() {
+      if (teamBusy || !confirm('이 브라우저의 미저장 변경을 버리고 서버 내용을 사용할까요?')) return;
+      teamBusy = true;
+      try {
+        const result = await teamRequest('/api/team');
+        if (!result.data) throw new Error('No data');
+        teamBase = structuredClone(result.data); teamRevision = result.revision;
+        teamDirty = false; teamConflict = false;
+        applyTeamSnapshot(result.data); saveTeamPending();
+        setSyncStatus('팀 서버 연결됨');
+        teamBar('팀 공유 연결됨 · 서버 내용을 불러왔습니다.');
+      } catch (e) { teamBar('서버 내용을 불러오지 못했습니다. 다시 시도해주세요.'); }
+      finally { teamBusy = false; }
+    }
+
+    function exportMyTeamData() {
+      const memberId = state.currentMemberId;
+      const unavailableDates = Object.fromEntries(Object.entries(state.unavailableDates)
+        .filter(([, ids]) => Array.isArray(ids) && ids.includes(memberId)).map(([date]) => [date, [memberId]]));
+      const places = state.places.filter(p => (p.votes || []).includes(memberId)).map(p => ({ ...p, votes: [memberId] }));
+      const drinkOrders = state.drinkOrders.filter(o => o.memberId === memberId);
+      const blob = new Blob([JSON.stringify({ format: 'jjiim-member-v1', memberId, data: { unavailableDates, places, drinkOrders } }, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a'); a.href = url; a.download = 'jjiim-' + memberId + '-records.json';
+      a.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
+    }
+
+    async function importMyTeamData(input) {
+      const file = input.files?.[0]; input.value = '';
+      if (!file || !teamConnected) return;
+      try {
+        if (file.size > 8 * 1024 * 1024) throw new Error('파일이 너무 큽니다.');
+        const data = JSON.parse(await file.text());
+        if (data.format !== 'jjiim-member-v1' || data.memberId !== state.currentMemberId) {
+          throw new Error('현재 선택한 팀원과 내보낸 기록의 팀원이 일치해야 합니다.');
+        }
+        if (teamDirty || teamBusy) throw new Error('현재 동기화가 끝난 후 다시 시도해주세요.');
+        if (!confirm('내 기존 참석·불참, 장소 투표, 음료 주문을 팀 서버로 가져올까요?')) return;
+        teamBusy = true;
+        const result = await teamRequest('/api/import', { memberId: data.memberId, data: data.data });
+        teamBase = structuredClone(result.data); teamRevision = result.revision;
+        applyTeamSnapshot(result.data);
+        showToast('내 기록을 팀 서버로 가져왔습니다.');
+      } catch (e) {
+        showToast(e.status === 409 ? '이 팀원의 기록은 이미 가져왔습니다.' : (e.message || '기록을 가져오지 못했습니다.'));
+      } finally { teamBusy = false; }
+    }
+
+    async function setupTeamMode() {
+      if (!['http:', 'https:'].includes(location.protocol)) {
+        teamBar('이 파일은 PC별로 저장됩니다. 팀원과 공유하려면 팀 서버 주소로 접속하세요. 기존 기록은 내보낼 수 있습니다.');
+        initGithubSync();
+        return;
+      }
+      if (window.JjiimCloud?.enabled) {
+        cloudMode = true;
+        teamHosted = true;
+      } else try {
+        const response = await fetch('/api/status', { cache: 'no-store', signal: AbortSignal.timeout(4000) });
+        const info = response.ok ? await response.json() : null;
+        if (info?.service !== 'jjiim-team') throw new Error('Not a team server');
+        teamHosted = true;
+        teamWatchSupported = info.version >= 2;
+      } catch (e) {
+        teamBar('팀 서버에 연결되지 않은 화면입니다. 팀 공유 주소로 접속하세요. 기존 기록은 내보낼 수 있습니다.');
+        initGithubSync();
+        return;
+      }
+      teamBar('팀 공유 연결을 위해 접속 코드를 입력해주세요.');
+      const dialog = document.getElementById('teamLoginDialog');
+      dialog.addEventListener('cancel', e => { if (!teamConnected) e.preventDefault(); });
+      try { teamToken = sessionStorage.getItem('JJIIM_TEAM_CODE_V1') || ''; } catch (e) {}
+      if (teamToken) await connectTeam();
+      if (!teamConnected) openTeamLogin();
+      setInterval(pollTeam, cloudMode ? 4000 : 15000);
+      document.addEventListener('visibilitychange', () => { if (!document.hidden) pollTeam(); });
+    }
+
     const SYNC_META_KEY = 'JJIIM_GITHUB_SYNC_V1';
     let syncReady = false;
     let syncBusy = false;
@@ -1609,7 +2168,8 @@
         voteSchedule: state.voteSchedule,
         places: state.places,
         drinkOrders: state.drinkOrders,
-        historyLogs: state.historyLogs
+        historyLogs: state.historyLogs,
+        confirmationEvents: state.confirmationEvents || {}
       };
     }
 
@@ -1633,7 +2193,7 @@
 
     function remoteShared(data) {
       const result = {};
-      for (const key of ['weekRange', 'scheduleBaseDate', 'unavailableDates', 'voteSchedule', 'places', 'drinkOrders', 'historyLogs']) {
+      for (const key of ['weekRange', 'scheduleBaseDate', 'unavailableDates', 'voteSchedule', 'places', 'drinkOrders', 'historyLogs', 'confirmationEvents']) {
         if (Object.prototype.hasOwnProperty.call(data, key)) result[key] = data[key];
       }
       if (!('weekRange' in result) && data.state?.weekRange) result.weekRange = data.state.weekRange;
@@ -1646,6 +2206,7 @@
     }
 
     function setSyncStatus(message) {
+      if (cloudMode && message === '팀 서버 연결됨') message = '클라우드 연결됨';
       syncStatus = message;
       const badge = document.getElementById('syncStatusBadge');
       const detail = document.getElementById('ghSyncStatus');
@@ -1668,6 +2229,7 @@
     function initGithubSync() {
       syncReady = false;
       clearTimeout(syncTimer);
+      if (teamHosted) return setSyncStatus(teamConnected ? '팀 서버 연결됨' : '팀 서버 연결 대기');
       syncBaseline = '';
       syncDirty = false;
       syncConflict = false;
@@ -1745,6 +2307,7 @@
       if (shared.voteSchedule && typeof shared.voteSchedule === 'object') {
         state.voteSchedule = { ...state.voteSchedule, ...shared.voteSchedule };
       }
+      state.confirmationEvents = shared.confirmationEvents || {};
       for (const key of ['places', 'drinkOrders', 'historyLogs']) {
         if (Array.isArray(shared[key])) state[key] = shared[key];
       }
@@ -1905,20 +2468,89 @@
       showToast('팀원 공유링크가 복사되었습니다.');
     }
 
+    let seenConfirmationIds = null;
+
+    function newConfirmationId() {
+      return Date.now() + '_' + Math.random().toString(36).slice(2, 9);
+    }
+
+    function invalidateVoteConfirmation() {
+      if (state.confirmationEvents?.vote) delete state.confirmationEvents.vote;
+    }
+
+    function invalidateDrinkConfirmation() {
+      if (state.confirmationEvents?.drinks) delete state.confirmationEvents.drinks;
+    }
+
+    function getLeadingSchedules() {
+      const days = buildWeekdaysByWeeks(state.scheduleBaseDate, state.weekRange || 4);
+      const ranked = days.map(d => ({
+        ...d,
+        available: MEMBERS.filter(m => !(state.unavailableDates[d.ymd] || []).includes(m.id)).length
+      })).sort((a, b) => b.available - a.available || a.ymd.localeCompare(b.ymd));
+      return ranked.length && ranked[0].available > 0 ? ranked.filter(d => d.available === ranked[0].available) : [];
+    }
+
+    function getLeadingPlaces() {
+      const ranked = [...state.places].filter(p => (p.votes?.length || 0) > 0)
+        .sort((a, b) => b.votes.length - a.votes.length);
+      return ranked.length ? ranked.filter(p => p.votes.length === ranked[0].votes.length) : [];
+    }
+
+    function renderConfirmationMotion(events) {
+      const ids = { vote: events.vote?.id || '', drinks: events.drinks?.id || '' };
+      const cards = [
+        ['summaryScheduleText', !!events.vote?.schedule?.length, 'vote'],
+        ['summaryPlaceText', !!events.vote?.places?.length, 'vote'],
+        ['summaryDrinkText', !!events.drinks?.count, 'drinks']
+      ];
+      for (const [textId, confirmed, kind] of cards) {
+        const card = document.getElementById(textId)?.closest('.summary-card');
+        if (!card) continue;
+        card.classList.toggle('is-confirmed', confirmed);
+        if (!confirmed) card.classList.remove('confirmation-pulse');
+        if (confirmed && seenConfirmationIds && ids[kind] && ids[kind] !== seenConfirmationIds[kind]) {
+          card.classList.remove('confirmation-pulse');
+          void card.offsetWidth;
+          card.classList.add('confirmation-pulse');
+          card.onanimationend = () => card.classList.remove('confirmation-pulse');
+        }
+      }
+      seenConfirmationIds = ids;
+    }
+
     function renderTopSummaries() {
-      const topPlace = [...state.places].sort((a, b) => (b.votes?.length || 0) - (a.votes?.length || 0))[0];
+      const votingStarted = !!state.voteSchedule?.startedAt;
+      const schedules = getLeadingSchedules();
+      const places = getLeadingPlaces();
+      const events = state.confirmationEvents || {};
+      const scheduleText = document.getElementById('summaryScheduleText');
+      const scheduleStatus = document.getElementById('summaryScheduleStatus');
+      if (scheduleText) {
+        scheduleText.textContent = !votingStarted ? '투표 대기중' : schedules.length
+          ? '1위 · ' + schedules[0].available + '명 참석 가능\n' + schedules.map(d => d.label).join(' · ')
+          : '참석 가능한 일정이 없습니다.';
+      }
+      if (scheduleStatus) {
+        scheduleStatus.hidden = !votingStarted;
+        scheduleStatus.textContent = events.vote?.schedule?.length ? '확정' : '집계중';
+      }
       const placeText = document.getElementById('summaryPlaceText');
-      if (placeText && topPlace) {
-        placeText.textContent = `1위: ${topPlace.name} (${topPlace.votes?.length || 0}표)`;
+      if (placeText) {
+        placeText.textContent = !votingStarted ? '투표 대기중' : places.length
+          ? '1위: ' + places.map(p => p.name).join(' · ') + ' (' + places[0].votes.length + '표)'
+          : '아직 투표가 없습니다.';
       }
       const drinkCount = document.getElementById('summaryDrinkCount');
       const drinkText = document.getElementById('summaryDrinkText');
-      if (drinkCount) drinkCount.textContent = `${state.drinkOrders.length}잔`;
+      if (drinkCount) drinkCount.textContent = (events.drinks && state.drinkOrders.length ? '확정 · ' : '') + state.drinkOrders.length + '잔';
       if (drinkText) {
+        drinkText.hidden = !state.drinkOrders.length;
         drinkText.textContent = state.drinkOrders.length
           ? state.drinkOrders.slice(0, 2).map(o => `${o.menu}(${o.temp})`).join(', ')
           : '브랜드별 주문 현황';
       }
+      renderConfirmationMotion(events);
     }
 
     function renderAll() {
@@ -1938,7 +2570,7 @@
       }
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
+    window.addEventListener('DOMContentLoaded', async () => {
       const todayLabel = document.getElementById('dashboardToday');
       if (todayLabel) {
         todayLabel.dateTime = todayStr;
@@ -1947,10 +2579,10 @@
         }).format(todayObj);
       }
       loadState();
-      initGithubSync();
+      await setupTeamMode();
       switchTab(state.activeTab || 'schedule');
       setInterval(() => {
-        if (syncEnabled() && syncBaseline && !syncConflict) runGithubSync();
+        if (!teamHosted && syncEnabled() && syncBaseline && !syncConflict) runGithubSync();
       }, 90000);
       clearInterval(voteTickerTimer);
       voteTickerTimer = setInterval(() => {
