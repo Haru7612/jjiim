@@ -487,41 +487,52 @@
       #placeModal > div, #githubModal > div { max-height: calc(100dvh - 28px); overflow-y: auto; padding: 16px; }
       .team-dialog { width: calc(100% - 28px); max-width: 400px; }
     }
+    .intro-heading { min-width: 0; }
+    .intro-title-row, .intro-nav-row, .intro-context-row, .team-dialog-actions {
+      display: flex; align-items: center; flex-wrap: wrap; gap: 8px;
+    }
+    .intro-title-row { gap: 12px; }
+    .intro-nav-row, .intro-context-row { justify-content: flex-end; }
+    .dashboard-intro .intro-actions { min-width: 0; }
+    .intro-sync-status, .intro-settings, .intro-context-row select {
+      border: 1px solid #4b6c62; border-radius: 11px; background: #173b34;
+      color: #d0e2da; font-size: 13px; font-weight: 550; padding: 8px 11px;
+    }
+    .intro-sync-status { border-radius: 999px; color: #bce8d2; font-size: 11px; padding: 4px 9px; }
+    .intro-settings { background: #102e2b; white-space: nowrap; }
+    .intro-settings:hover, .intro-sync-status:hover { background: #284b43; color: white; }
+    .intro-context-row select { max-width: 100%; min-width: 0; }
+    .intro-context-row option { background: white; color: #203632; }
+    .intro-context-row .today-label { min-height: 36px; }
+    #teamStatusDialog .team-bar { display: block; padding: 0; border: 0; }
+    #teamStatusDialog .team-bar-actions { margin-top: 12px; }
+    #teamStatusDialog .team-dialog-actions { justify-content: flex-end; margin-top: 12px; }
+    #teamStatusDialog button, #teamStatusDialog a { margin-top: 0; }
+    #teamStatusDialog .team-bar-actions button, #teamStatusDialog .team-bar-actions a {
+      background: #f4f8f4; color: #204c3c; border: 1px solid #c4d6cb;
+    }
+    @media (min-width: 1101px) {
+      .dashboard-intro .intro-actions { flex: 0 1 auto; }
+    }
+    @media (max-width: 1100px) {
+      .dashboard-intro { flex-direction: column; align-items: stretch; }
+      .dashboard-intro .intro-actions { align-items: flex-start; width: 100%; }
+      .intro-nav-row, .intro-context-row { justify-content: flex-start; }
+    }
+    @media (max-width: 640px) {
+      .intro-title-row { gap: 6px 10px; }
+      .intro-context-row { gap: 6px; width: 100%; }
+      .intro-context-row select { flex: 1 1 125px; font-size: 14px; min-height: 42px; }
+      .intro-settings { min-height: 40px; }
+      .intro-nav-row { width: 100%; }
+      .intro-context-row .today-label { min-height: 30px; }
+    }
   </style>
 </head>
 <body class="min-h-screen antialiased">
-  <!-- 상단 헤더 -->
-  <header class="site-header sticky top-0 z-30 border-b border-slate-200/80 bg-white/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      <div class="flex items-center gap-3">
-        <div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9h13v5a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V9Zm13 1h2a3 3 0 0 1 0 6h-2M7 4v2m5-2v2"/></svg></div>
-        <div>
-          <div class="flex items-center gap-2">
-            <h1 class="brand-name text-base font-black tracking-tight text-slate-900">JJIIM · 기준정보관리팀</h1>
-            <span id="syncStatusBadge" class="inline-flex items-center gap-1.5 rounded-full bg-emerald-50 px-2.5 py-0.5 text-[11px] font-bold text-emerald-700 border border-emerald-200">
-              <span class="h-1.5 w-1.5 rounded-full bg-emerald-500"></span>
-              로컬/연동 준비됨
-            </span>
-          </div>
-          <p class="brand-caption text-[11px] font-bold text-slate-500">기준정보관리팀 · 팀 워크스페이스</p>
-        </div>
-      </div>
-
-      <div class="flex flex-wrap items-center gap-2">
-        <select aria-label="팀원 그룹 선택" id="memberGroupSelect" onchange="changeMemberGroup(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm"></select>
-        <select aria-label="현재 팀원 선택" id="currentMemberSelect" onchange="changeMember(this.value)" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 shadow-sm">
-        </select>
-        <button type="button" onclick="openGithubModal()" class="rounded-xl bg-slate-900 px-3 py-1.5 text-xs font-bold text-white hover:bg-slate-800 cursor-pointer">
-          GitHub · 웹훅 설정
-        </button>
-        <button type="button" onclick="copyShareLink()" class="rounded-xl border border-slate-200 bg-white px-3 py-1.5 text-xs font-bold text-slate-700 hover:bg-slate-50 cursor-pointer">
-          팀원 공유링크
-        </button>
-      </div>
-    </div>
-  </header>
-
   <main class="dashboard mx-auto max-w-7xl space-y-5 px-4 py-5 sm:px-6">
+    <dialog id="teamStatusDialog" class="team-dialog">
+      <h2>팀 공유 상태</h2>
     <section id="teamModeBar" class="team-bar" hidden aria-label="팀 공유 상태">
       <p id="teamModeMessage" role="status"></p>
       <div class="team-bar-actions">
@@ -534,20 +545,35 @@
         <button id="teamConnectButton" type="button" onclick="openTeamLogin()" hidden>팀 연결</button>
       </div>
     </section>
+      <div class="team-dialog-actions">
+        <button type="button" onclick="copyShareLink()">팀원 공유링크 복사</button>
+        <button type="button" onclick="document.getElementById('teamStatusDialog').close()">닫기</button>
+      </div>
+    </dialog>
     <div class="dashboard-intro">
-      <div>
+      <div class="intro-heading">
         <div class="intro-kicker">기준정보관리팀 · 회식 운영</div>
-        <h2>회식 플래너</h2>
+        <div class="intro-title-row">
+          <h2>회식 플래너</h2>
+          <button type="button" id="syncStatusBadge" class="intro-sync-status" onclick="document.getElementById('teamStatusDialog').showModal()">로컬/연동 준비됨</button>
+        </div>
         <p>팀 일정을 맞추고, 장소를 투표하고, 음료 주문까지 한곳에서 관리하세요.</p>
       </div>
       <div class="intro-actions">
+      <div class="intro-nav-row">
       <nav class="dashboard-nav flex flex-wrap items-center" aria-label="플래너 메뉴">
         <button id="tabBtn-schedule" type="button" onclick="switchTab('schedule')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg>회식일정</button>
         <button id="tabBtn-places" type="button" onclick="switchTab('places')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 10c0 5-8 11-8 11S4 15 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.5"/></svg>회식장소</button>
         <button id="tabBtn-drinks" type="button" onclick="switchTab('drinks')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h13v7a5 5 0 0 1-5 5H9a5 5 0 0 1-5-5V8Zm13 1h2a3 3 0 0 1 0 6h-2M7 3v2m5-2v2"/></svg>음료주문</button>
         <button id="tabBtn-history" type="button" onclick="switchTab('history')" class="tab-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 1 0 3-6.7L3 8m0-5v5h5m4-2v6l4 2"/></svg>이력관리</button>
       </nav>
+      <button type="button" class="intro-settings" onclick="openGithubModal()">GitHub · 웹훅 설정</button>
+      </div>
+      <div class="intro-context-row">
+        <select aria-label="팀원 그룹 선택" id="memberGroupSelect" onchange="changeMemberGroup(this.value)"></select>
+        <select aria-label="현재 팀원 선택" id="currentMemberSelect" onchange="changeMember(this.value)"></select>
         <div class="today-label"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M7 3v4m10-4v4M3 10h18"/></svg><time id="dashboardToday"></time></div>
+      </div>
       </div>
     </div>
 
