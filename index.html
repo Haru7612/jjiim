@@ -2557,9 +2557,8 @@
       const todayLabel = document.getElementById('dashboardToday');
       if (todayLabel) {
         todayLabel.dateTime = todayStr;
-        todayLabel.textContent = new Intl.DateTimeFormat('ko-KR', {
-          year: 'numeric', month: 'long', day: 'numeric', weekday: 'short'
-        }).format(todayObj);
+        const weekday = ['일', '월', '화', '수', '목', '금', '토'][todayObj.getDay()];
+        todayLabel.textContent = `${todayObj.getFullYear()}년 ${todayObj.getMonth() + 1}월 ${todayObj.getDate()}일(${weekday})`;
       }
       loadState();
       await setupTeamMode();
